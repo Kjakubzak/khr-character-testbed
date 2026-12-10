@@ -95,7 +95,7 @@ conformance fixtures, vendored in `viewer/tests/fixtures/conformance/` from
 its `SOURCE.json`; refresh them with
 `python3 viewer/tests/fixtures/fetch-conformance-fixtures.py <commit>`. The converter also provides `npm run check`.
 Run `npm run dev` in either directory for its local UI. CI runs these checks on
-branches and pull requests; Pages deploys only after a push to `main`.
+branches and pull requests.
 
 ## Quick links
 
