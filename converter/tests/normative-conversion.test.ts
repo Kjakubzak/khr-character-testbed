@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { appendKHRCharacter } from '../converter/appendKHRCharacter.ts';
 import { appendKHRCharacterExpression } from '../converter/expressions/appendKHRCharacterExpression.ts';
 import { appendKHRCharacterSkeleton } from '../converter/appendKHRCharacterSkeleton.ts';
+import { appendKHRNodeVisibilityHint } from '../converter/appendKHRNodeVisibilityHint.ts';
+import { appendKHRCharacterReferencePose } from '../converter/appendKHRCharacterReferencePose.ts';
 import { appendTextureAnimation } from '../converter/expressions/appendTextureAnimation.ts';
 import { constructGLB } from '../converter/constructGLB.ts';
 import { convertVRMToKHRCharacter } from '../converter/convertVRMToKHRCharacter.ts';
@@ -53,6 +55,29 @@ test('conversion emits current input mapping, expression labels and indexed supp
   const values = floats(gltf, bin[0], sampler.output);
   assert.ok(Math.abs(values[0] - 0.25) < 1e-6);
   assert.ok(Math.abs(values[1] - 1.05) < 1e-6);
+});
+
+test('generated native names reject preset/custom collisions before publishing index bindings', () => {
+  const gltf = fixture(), bin: [Uint8Array] = [new Uint8Array()];
+  gltf.extensions.VRMC_vrm.expressions.custom = {
+    happy: {morphTargetBinds: [{node: 0, index: 1, weight: 0.5}]},
+  };
+  assert.throws(() => appendKHRCharacterExpression(gltf, bin, {}), /Duplicate native expression name "happy"/);
+  assert.equal(gltf.extensions.KHR_character_expression, undefined);
+  assert.equal(gltf.extensions.KHR_character_expression_mapping, undefined);
+});
+
+test('custom names compare exactly and retain separate native indices', () => {
+  const gltf = fixture(), bin: [Uint8Array] = [new Uint8Array()];
+  gltf.extensions.VRMC_vrm.expressions.custom = Object.fromEntries(
+    ['Happy', 'é', 'e\u0301', '__proto__', 'toString'].map(name => [name,
+      {morphTargetBinds: [{node: 0, index: 0, weight: 0.5}]}]),
+  );
+  appendKHRCharacterExpression(gltf, bin, {});
+  const expressions = gltf.extensions.KHR_character_expression.expressions;
+  assert.deepEqual(expressions.map((entry: any) => entry.name), ['happy', 'blink', 'Happy', 'é', 'e\u0301', '__proto__', 'toString']);
+  assert.equal(new Set(expressions.map((entry: any) => entry.name)).size, expressions.length);
+  assert.equal(gltf.extensions.KHR_character_expression_mapping.expressionSetMappings.vrm1_expressions.happy[0].source, 0);
 });
 
 test('standard skeleton identifier is exact and association index remains authoritative', () => {
@@ -107,4 +132,54 @@ test('custom-only regeneration removes prior mappings to the replaced native arr
   assert.equal(gltf.extensions.KHR_character_expression_mapping,undefined);
   assert.equal(gltf.extensionsUsed.includes('KHR_character_expression_mapping'),false);
   assert.equal(gltf.extensionsRequired.includes('KHR_character_expression_mapping'),false);
+});
+
+test('auto visibility writes a roles array and never lists hints in extensionsRequired', () => {
+  const gltf = fixture();
+  gltf.nodes[0].name = 'Face';
+  appendKHRNodeVisibilityHint(gltf, ['Face', 'Hair']);
+  assert.deepEqual(gltf.nodes[0].extensions.KHR_node_visibility_hint, { roles: ['third_person'] });
+  assert.equal('role' in gltf.nodes[0].extensions.KHR_node_visibility_hint, false);
+  assert.ok(gltf.extensionsUsed.includes('KHR_node_visibility_hint'));
+  assert.equal(gltf.extensionsRequired, undefined);
+  const input: any = { asset: { version: '2.0' }, nodes: [{}], scenes: [{ nodes: [0] }],
+    extensionsUsed: ['KHR_node_visibility_hint', 'KHR_mesh_primitive_visibility_hint'],
+    extensionsRequired: ['KHR_node_visibility_hint', 'KHR_mesh_primitive_visibility_hint'] };
+  const result = convertVRMToKHRCharacter(constructGLB(input, new Uint8Array()));
+  assert.deepEqual(result.gltf.extensionsRequired, []);
+  assert.ok(result.gltf.extensionsUsed!.includes('KHR_node_visibility_hint'));
+});
+
+test('VRM rest pose is emitted as a t_pose reference pose with one STEP key per humanoid bone node', () => {
+  const gltf = fixture(), bin: [Uint8Array] = [new Uint8Array()];
+  gltf.nodes[1].translation = [0, 1, 0];
+  gltf.nodes.push({ name: 'spine', rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, { name: 'chest', matrix: [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] });
+  gltf.extensions.VRMC_vrm.humanoid.humanBones.spine = { node: 2 };
+  gltf.extensions.VRMC_vrm.humanoid.humanBones.chest = { node: 3 };
+  appendKHRCharacterReferencePose(gltf, bin);
+  const animation = gltf.animations.at(-1);
+  assert.deepEqual(animation.extensions, { KHR_character_reference_pose: { poseType: 't_pose' } });
+  assert.ok(gltf.extensionsUsed.includes('KHR_character_reference_pose'));
+  assert.deepEqual(animation.channels.map((c: any) => [c.target.node, c.target.path]),
+    [[1, 'rotation'], [1, 'translation'], [2, 'rotation'], [2, 'translation']]); // matrix node 3 skipped
+  for (const sampler of animation.samplers) {
+    assert.equal(sampler.interpolation, 'STEP');
+    assert.equal(gltf.accessors[sampler.input].count, 1);
+    assert.equal(gltf.accessors[sampler.output].count, 1);
+  }
+  const value = (i: number) => floats(gltf, bin[0], animation.samplers[i].output);
+  assert.deepEqual(value(0), [0, 0, 0, 1]);
+  assert.deepEqual(value(1), [0, 1, 0]);
+  assert.ok(Math.abs(value(2)[1] - Math.SQRT1_2) < 1e-6);
+  assert.deepEqual(floats(gltf, bin[0], animation.samplers[0].input), [0]);
+  const count = gltf.animations.length;
+  appendKHRCharacterReferencePose(gltf, bin);
+  assert.equal(gltf.animations.length, count); // an existing tagged animation is not duplicated
+});
+
+test('no reference pose is written without a VRM humanoid', () => {
+  const input: any = { asset: { version: '2.0' }, nodes: [{}], scenes: [{ nodes: [0] }] };
+  const result = convertVRMToKHRCharacter(constructGLB(input, new Uint8Array()));
+  assert.equal(result.gltf.animations?.some((a: any) => a.extensions?.KHR_character_reference_pose != null) ?? false, false);
+  assert.equal(result.gltf.extensionsUsed!.includes('KHR_character_reference_pose'), false);
 });
