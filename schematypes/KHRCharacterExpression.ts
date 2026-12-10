@@ -2,9 +2,10 @@ import type { GLTFProperty } from './GLTFProperty.ts';
 
 export interface KHRCharacterExpressionExpression extends GLTFProperty {
   /**
-   * Expression name this animation contributes to.
+   * Nonempty name, unique in the expression array by exact comparison without normalization.
+   * Serialized expression identity remains its array index.
    */
-  expression: string;
+  name: string;
 
   /**
    * Index into the glTF animations array representing an expression animation.
