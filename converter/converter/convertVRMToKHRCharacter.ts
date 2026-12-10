@@ -1,5 +1,6 @@
 import { appendKHRCharacter } from './appendKHRCharacter.ts';
 import { appendKHRCharacterSkeleton } from './appendKHRCharacterSkeleton.ts';
+import { appendKHRCharacterReferencePose } from './appendKHRCharacterReferencePose.ts';
 import { appendKHRNodeCameraHint } from './appendKHRNodeCameraHint.ts';
 import { appendKHRNodeVisibilityHint } from './appendKHRNodeVisibilityHint.ts';
 import { appendKHRXmpJsonLd } from './appendKHRXmpJsonLd.ts';
@@ -48,6 +49,7 @@ export function convertVRMToKHRCharacter(
   appendKHRCharacterExpression(gltf, binChunkBox, nodeBoneMap);
   appendVRMCCharacterExpressionLookat(gltf, nodeBoneMap);
   appendKHRNodeCameraHint(gltf, nodeBoneMap);
+  appendKHRCharacterReferencePose(gltf, binChunkBox);
   if (options.autoVisibility === true) {
     appendKHRNodeVisibilityHint(gltf, ['Face', 'Hair']);
   }
@@ -57,7 +59,9 @@ export function convertVRMToKHRCharacter(
   const retired = new Set(['KHR_character_expression_mask', 'KHR_character_expression_texture']);
   const retain = (name: string) => !retired.has(name) || present.has(name);
   gltf.extensionsUsed = gltf.extensionsUsed?.filter(retain);
-  gltf.extensionsRequired = gltf.extensionsRequired?.filter(retain);
+  // Visibility hints are advisory and MUST NOT be listed in extensionsRequired.
+  const neverRequired = new Set(['KHR_node_visibility_hint', 'KHR_mesh_primitive_visibility_hint']);
+  gltf.extensionsRequired = gltf.extensionsRequired?.filter((name) => retain(name) && !neverRequired.has(name));
   gltf.extensionsUsed = [...new Set(gltf.extensionsUsed)];
   if (gltf.extensionsRequired) gltf.extensionsRequired = [...new Set(gltf.extensionsRequired)];
 
