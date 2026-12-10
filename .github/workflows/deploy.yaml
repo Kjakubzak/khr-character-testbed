@@ -98,33 +98,3 @@ jobs:
           path: |
             viewer/browser-report
             viewer/browser-results
-
-  gh-pages:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs:
-      - build-viewer
-      - build-converter
-      - browser-test
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Download viewer artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: viewer-dist
-          path: ./_site/viewer/dist
-      - name: Download converter artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: converter-dist
-          path: ./_site/converter/dist
-      - name: Upload pages artifact
-        uses: actions/upload-pages-artifact@v5
-      - name: Deploy to pages
-        uses: actions/deploy-pages@v5
-        id: deployment
