@@ -46,7 +46,8 @@ export class KHRCharacterExpressionLoaderPlugin implements GLTFLoaderPlugin {
     const used = json.extensionsUsed ?? [];
     if (!used.includes('KHR_character_expression')) return null;
     const root = json.extensions?.['KHR_character_expression'] as ExpressionSchema | undefined;
-    if (root == null || !used.includes('KHR_character')) throw new Error('Expression extension requires the KHR_character listing and its top-level object.');
+    if (!used.includes('KHR_character')) throw new Error('KHR_character_expression requires KHR_character in extensionsUsed.');
+    if (root == null) throw new Error('KHR_character_expression is listed but has no root extension object.');
     const mapping = json.extensions?.['KHR_character_expression_mapping'] as KHRCharacterExpressionMapping | undefined;
     if (mapping != null && (!used.includes('KHR_character_expression_mapping') || mapping.expressionSetMappings == null)) throw new Error('Expression mapping requires the sole expressionSetMappings operation.');
     const manager = new KHRCharacterExpressionManager(gltf, mapping);

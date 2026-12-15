@@ -63,7 +63,9 @@ test('loader designates by listing and tolerates a legacy KHR_character object',
   const legacy: any = fixture(); legacy.extensions.KHR_character = {};
   assert.ok((await load(legacy)).userData.khrCharacterExpressionManager);
   const unlisted: any = fixture(); unlisted.extensionsUsed = unlisted.extensionsUsed.filter((name: string) => name !== 'KHR_character');
-  await assert.rejects(load(unlisted), /requires the KHR_character listing/);
+  await assert.rejects(load(unlisted), /requires KHR_character in extensionsUsed/);
+  const rootless: any = fixture(); delete rootless.extensions.KHR_character_expression;
+  await assert.rejects(load(rootless), /listed but has no root extension object/);
 });
 
 test('actual loader rejects duplicates before loading referenced animations', async () => {
