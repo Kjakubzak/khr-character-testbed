@@ -6,7 +6,7 @@
   "publicSpecification": {
     "repository": "https://github.com/Kjakubzak/glTF",
     "branch": "kjakubzak/avatar_ext",
-    "commit": "7ab5368a87d1d303dff33ec5f9aad42752e84c78",
+    "commit": "d854c22fd66fab9140190823277fe36c91b4573f",
     "pullRequest": "https://github.com/KhronosGroup/glTF/pull/2512",
     "submodule": "specification/glTF"
   },

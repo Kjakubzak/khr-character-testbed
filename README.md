@@ -14,8 +14,9 @@ This repository aims to support the development of the KHR_character extension b
 
 ## Current contract
 
-The converter and viewer follow the normative revision 314c95c5, published as
-[`Kjakubzak/glTF@7ab5368a`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos)
+The converter and viewer follow the normative revision 314c95c5 plus the
+listing-only `KHR_character` designation, published as
+[`Kjakubzak/glTF@d854c22f`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos)
 for [KhronosGroup/glTF#2512](https://github.com/KhronosGroup/glTF/pull/2512).
 The `specification/glTF` submodule is pinned to that commit. The dated
 `provisional` documents remain historical references; they do not define the
@@ -73,20 +74,20 @@ current wire format.
 
 Following extensions are supported in this testbed:
 
-- [x] [`KHR_character`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character)
-- [x] [`KHR_character_expression`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression)
-- [x] [`KHR_character_expression_joint`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression_joint)
-- [x] [`KHR_character_expression_mapping`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression_mapping)
-- [x] [`KHR_character_expression_suppression`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression_suppression)
-- [x] [`KHR_character_expression_morphtarget`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression_morphtarget)
-- [x] [`KHR_character_expression_texture_transform`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_expression_texture_transform)
-- [x] [`KHR_character_reference_pose`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_reference_pose)
-- [x] [`KHR_character_skeleton_mapping`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_character_skeleton_mapping)
-- [x] [`KHR_mesh_primitive_visibility_hint`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_mesh_primitive_visibility_hint)
-- [x] [`KHR_node_camera_hint`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_node_camera_hint)
-- [x] [`KHR_node_lookat_target`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_node_lookat_target)
+- [x] [`KHR_character`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character)
+- [x] [`KHR_character_expression`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression)
+- [x] [`KHR_character_expression_joint`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression_joint)
+- [x] [`KHR_character_expression_mapping`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression_mapping)
+- [x] [`KHR_character_expression_suppression`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression_suppression)
+- [x] [`KHR_character_expression_morphtarget`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression_morphtarget)
+- [x] [`KHR_character_expression_texture_transform`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_expression_texture_transform)
+- [x] [`KHR_character_reference_pose`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_reference_pose)
+- [x] [`KHR_character_skeleton_mapping`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_character_skeleton_mapping)
+- [x] [`KHR_mesh_primitive_visibility_hint`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_mesh_primitive_visibility_hint)
+- [x] [`KHR_node_camera_hint`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_node_camera_hint)
+- [x] [`KHR_node_lookat_target`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_node_lookat_target)
 - [x] [`KHR_node_visibility`](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_node_visibility)
-- [x] [`KHR_node_visibility_hint`](https://github.com/Kjakubzak/glTF/tree/7ab5368a87d1d303dff33ec5f9aad42752e84c78/extensions/2.0/Khronos/KHR_node_visibility_hint)
+- [x] [`KHR_node_visibility_hint`](https://github.com/Kjakubzak/glTF/tree/d854c22fd66fab9140190823277fe36c91b4573f/extensions/2.0/Khronos/KHR_node_visibility_hint)
 - [x] [`VRMC_character_expression_lookat`](./provisional/20260319_VRMC_character_expression_lookat/README.md)
 
 ## Local checks
