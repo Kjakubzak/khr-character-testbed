@@ -21,7 +21,7 @@ function fixture() {
   const bytes = Buffer.alloc(32);
   [0,2, 0,0,0, 4,0,0].forEach((v, i) => bytes.writeFloatLE(v, i * 4));
   return {asset: {version: '2.0'}, extensionsUsed: ['KHR_character', 'KHR_character_expression', 'KHR_character_expression_joint'],
-    extensions: {KHR_character: {}, KHR_character_expression: {expressions: [{name: 'same', animation: 0, extensions: {KHR_character_expression_joint: {channels: [0]}}}]}},
+    extensions: {KHR_character_expression: {expressions: [{name: 'same', animation: 0, extensions: {KHR_character_expression_joint: {channels: [0]}}}]}},
     nodes: [{name: 'Node', translation: [10,0,0]}], scenes: [{nodes: [0]}], scene: 0,
     buffers: [{byteLength: bytes.length, uri: `data:application/octet-stream;base64,${bytes.toString('base64')}`}],
     bufferViews: [{buffer: 0, byteOffset: 0, byteLength: 8}, {buffer: 0, byteOffset: 8, byteLength: 24}],
@@ -56,6 +56,16 @@ test('native name scope is asset-local and compares exact Unicode strings', () =
   m.setValue('__proto__', 0.5); assert.equal(m.getValue(6), 0.5);
   assert.throws(() => add(m, 8, JSON.parse('"\\u0073mile"')), /Duplicate native expression name/);
   assert.doesNotThrow(() => add(manager(), 0, 'smile'));
+});
+
+test('loader designates by listing and tolerates a legacy KHR_character object', async () => {
+  assert.ok((await load(fixture())).userData.khrCharacterExpressionManager);
+  const legacy: any = fixture(); legacy.extensions.KHR_character = {};
+  assert.ok((await load(legacy)).userData.khrCharacterExpressionManager);
+  const unlisted: any = fixture(); unlisted.extensionsUsed = unlisted.extensionsUsed.filter((name: string) => name !== 'KHR_character');
+  await assert.rejects(load(unlisted), /requires KHR_character in extensionsUsed/);
+  const rootless: any = fixture(); delete rootless.extensions.KHR_character_expression;
+  await assert.rejects(load(rootless), /listed but has no root extension object/);
 });
 
 test('actual loader rejects duplicates before loading referenced animations', async () => {

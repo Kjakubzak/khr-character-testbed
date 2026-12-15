@@ -21,7 +21,7 @@ const quarterY = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
 /** Spec-like hierarchy: Hips(0,1,0) > Spine(0,0.3,0) > Head(0,0.4,0); tagged animation rotates Hips. */
 function poseJSON(): any {
   return {
-    asset: { version: '2.0' }, extensionsUsed: ['KHR_character', 'KHR_character_reference_pose'], extensions: { KHR_character: {} },
+    asset: { version: '2.0' }, extensionsUsed: ['KHR_character', 'KHR_character_reference_pose'],
     nodes: [
       { name: 'Hips', children: [1], translation: [0, 1, 0] },
       { name: 'Spine', children: [2], translation: [0, 0.3, 0], scale: [2, 2, 2] },
@@ -118,7 +118,7 @@ function embed(json: any, floats: number[]): any {
 
 test('loader exposes tagged animations with resolved values and leaves ordinary clips intact', async () => {
   const json = embed({
-    asset: { version: '2.0' }, extensionsUsed: ['KHR_character', 'KHR_character_reference_pose'], extensions: { KHR_character: {} },
+    asset: { version: '2.0' }, extensionsUsed: ['KHR_character', 'KHR_character_reference_pose'],
     scene: 0, scenes: [{ nodes: [0] }],
     nodes: [{ name: 'Hips', children: [1], translation: [0, 1, 0] }, { name: 'Head', translation: [0, 0.5, 0] }],
     bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 4 }, { buffer: 0, byteOffset: 4, byteLength: 16 }],
