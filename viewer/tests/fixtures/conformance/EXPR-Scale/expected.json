@@ -3,10 +3,10 @@
   "asset": "EXPR-Scale.gltf",
   "license": "CC0-1.0",
   "spec": {
-    "repository": "Kjakubzak/glTF-private",
-    "branch": "avatar_ext_normative",
-    "commit": "314c95c571185776f8624ceb94773ce3b976ad91",
-    "public": "KhronosGroup/glTF#2512 at 7ab5368a87d1d303dff33ec5f9aad42752e84c78"
+    "pull_request": "KhronosGroup/glTF#2512",
+    "repository": "Kjakubzak/glTF",
+    "branch": "kjakubzak/avatar_ext",
+    "commit": "d854c22fd66fab9140190823277fe36c91b4573f"
   },
   "kind": "expression",
   "summary": "Node scale SHOULD compose per component as b + sum(s - n); translation MUST.",
