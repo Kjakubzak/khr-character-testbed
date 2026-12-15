@@ -8,4 +8,5 @@ normative revision recorded in
 for [KhronosGroup/glTF#2512](https://github.com/KhronosGroup/glTF/pull/2512)
 and checked out in [../specification/glTF](../specification/glTF)). They
 describe the extension structures used by the converter and viewer and are
-not a replacement for JSON Schema validation.
+not a replacement for JSON Schema validation. `KHR_character` defines no
+extension object, so it has no type here.

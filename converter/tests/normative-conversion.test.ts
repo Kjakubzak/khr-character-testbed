@@ -31,12 +31,22 @@ function floats(gltf: any, bin: Uint8Array, accessorIndex: number): number[] {
   return Array.from({ length: accessor.count * size }, (_, index) => bytes.getFloat32(index * 4, true));
 }
 
-test('marker neither requires nor rewrites a single scene root', () => {
+test('designation lists KHR_character without an object or a single scene root', () => {
   const gltf = fixture(); const roots = [...gltf.scenes[0].nodes];
   appendKHRCharacter(gltf); appendKHRCharacter(gltf);
-  assert.deepEqual(gltf.extensions.KHR_character, {});
+  assert.equal(gltf.extensions?.KHR_character, undefined);
   assert.deepEqual(gltf.scenes[0].nodes, roots);
   assert.equal(gltf.extensionsUsed.filter((name: string) => name === 'KHR_character').length, 1);
+});
+
+test('designation removes a legacy object and an emptied extensions member', () => {
+  const legacy: any = { asset: { version: '2.0' }, extensionsUsed: ['KHR_character'], extensions: { KHR_character: {} } };
+  appendKHRCharacter(legacy);
+  assert.equal('extensions' in legacy, false);
+  assert.deepEqual(legacy.extensionsUsed, ['KHR_character']);
+  const shared: any = { asset: { version: '2.0' }, extensions: { KHR_character: {}, KHR_xmp_json_ld: { packets: [] } } };
+  appendKHRCharacter(shared);
+  assert.deepEqual(shared.extensions, { KHR_xmp_json_ld: { packets: [] } });
 });
 
 test('conversion emits current input mapping, expression labels and indexed suppressions', () => {
@@ -106,7 +116,8 @@ test('full library conversion preserves multiple roots and removes retired decla
   const result = convertVRMToKHRCharacter(constructGLB(input, new Uint8Array()));
   const [decoded] = extractGLB(result.glb);
   assert.deepEqual(decoded.scenes![0].nodes, [0, 1]);
-  assert.deepEqual(decoded.extensions!.KHR_character, {});
+  assert.equal(decoded.extensions?.KHR_character, undefined);
+  assert.ok(decoded.extensionsUsed!.includes('KHR_character'));
   assert.equal(decoded.extensionsUsed!.some((name) => name === 'KHR_character_expression_mask'), false);
   const again = convertVRMToKHRCharacter(result.glb);
   assert.equal(new Set(again.gltf.extensionsUsed).size, again.gltf.extensionsUsed!.length);

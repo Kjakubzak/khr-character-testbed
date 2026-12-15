@@ -30,7 +30,8 @@ try {
   assert.deepEqual(loaded.expressionManager.evaluateMappedInputs('demo_v1', { Together: 1 }), [.5, .5]);
   const { convertVRMToKHRCharacter } = await server.ssrLoadModule(path.resolve('../converter/converter/index.ts'));
   const converted = convertVRMToKHRCharacter(fs.readFileSync(fixture.converterInput), { autoVisibility: true });
-  assert.deepEqual(converted.gltf.extensions.KHR_character, {});
+  assert.ok(converted.gltf.extensionsUsed.includes('KHR_character'));
+  assert.equal(converted.gltf.extensions.KHR_character, undefined);
   assert.ok(converted.gltf.extensions.KHR_character_expression_mapping.expressionSetMappings.vrm1_expressions.happy);
   assert.equal(converted.gltf.extensions.KHR_character_expression_mapping.expressionSetInputMappings, undefined);
   const report = { passed: true, actualGLBBytes: bytes.length, ordinaryBooleanTrack: 'bool',

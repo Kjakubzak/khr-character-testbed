@@ -21,7 +21,10 @@ The `specification/glTF` submodule is pinned to that commit. The dated
 `provisional` documents remain historical references; they do not define the
 current wire format.
 
-- `KHR_character` is a marker; conversion preserves multiple scene roots.
+- `KHR_character` designates a character by its listing in `extensionsUsed`
+  and has no extension object. The converter writes only the listing and
+  removes a legacy object; the viewer still loads assets that carry one.
+  Conversion preserves multiple scene roots.
 - `vrm1_humanoid` and `vrm1_expressions` are exact identifiers. Array and node
   indices identify targets; optional names are independent labels.
 - `expressionSetMappings` maps external inputs to native expression indices.

@@ -56,7 +56,6 @@ export function createFixture() {
       'KHR_character_expression_joint', 'KHR_character_expression_mapping', 'KHR_node_visibility_hint',
       'KHR_mesh_primitive_visibility_hint', 'KHR_node_visibility', 'KHR_animation_pointer'],
     extensions: {
-      KHR_character: {},
       KHR_character_expression: { expressions: [
         { name: 'MoveA', animation: 0, extensions: { KHR_character_expression_joint: { channels: [0] } } },
         { name: 'MoveB', animation: 1, extensions: { KHR_character_expression_joint: { channels: [0] } } },

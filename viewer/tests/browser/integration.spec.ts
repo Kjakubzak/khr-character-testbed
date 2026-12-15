@@ -94,7 +94,7 @@ test('converter UI worker downloads exactly the library conversion bytes', async
     const converted = module.convertVRMToKHRCharacter(await file.arrayBuffer(), { autoVisibility: true });
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', converted.glb));
     return { hash: [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join(''), length: converted.glb.length,
-      marker: converted.gltf.extensions.KHR_character, mapping: converted.gltf.extensions.KHR_character_expression_mapping };
+      listed: converted.gltf.extensionsUsed.includes('KHR_character'), marker: converted.gltf.extensions.KHR_character, mapping: converted.gltf.extensions.KHR_character_expression_mapping };
   });
   const workerCreated = page.waitForEvent('worker');
   await page.locator('#button-convert').click(); await workerCreated;
@@ -103,7 +103,7 @@ test('converter UI worker downloads exactly the library conversion bytes', async
   const download = await downloadPromise; const filename = info.outputPath('converted.glb'); await download.saveAs(filename);
   const bytes = await fs.readFile(filename);
   expect(bytes.length).toBe(expected.length); expect(createHash('sha256').update(bytes).digest('hex')).toBe(expected.hash);
-  expect(bytes.readUInt32LE(0)).toBe(0x46546c67); expect(expected.marker).toEqual({});
+  expect(bytes.readUInt32LE(0)).toBe(0x46546c67); expect(expected.listed).toBe(true); expect(expected.marker).toBeUndefined();
   expect(expected.mapping.expressionSetMappings.vrm1_expressions).toBeDefined();
   expect(expected.mapping.expressionSetInputMappings).toBeUndefined();
   expect(errors).toEqual([]);
