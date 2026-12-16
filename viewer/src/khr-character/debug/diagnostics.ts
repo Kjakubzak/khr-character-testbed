@@ -1,0 +1,40 @@
+import type { DebugClass } from './tokens.ts';
+
+export interface LoadMessage { level: 'warn' | 'error'; text: string }
+export interface MessageRule { pattern: RegExp; cls: DebugClass; summary: string; specRef?: string; note?: string }
+export interface DiagnosticRow extends LoadMessage { cls: DebugClass; summary: string; specRef?: string; note?: string }
+
+/** Known loader-plugin messages. Anything else stays a plain tool warning with its own words. */
+export const LOADER_MESSAGE_RULES: MessageRule[] = [
+  { pattern: /found a single "role"; expected "roles"/, cls: 'warning', summary: 'legacy single "role": hint ignored', specRef: 'NVH:40' },
+  { pattern: /"roles" must be a nonempty array/, cls: 'warning', summary: 'hint ignored: roles missing or empty', specRef: 'NVH:40' },
+  { pattern: /must not be listed in extensionsRequired/, cls: 'warning', summary: 'listed in extensionsRequired; loading continues', note: 'see the File tab for the spec check' },
+  { pattern: /references itself as targetNode/, cls: 'warning', summary: 'self-referencing targetNode ignored: no subject point', note: 'see the File tab for the spec check' },
+  { pattern: /unsupported target extension; preserving metadata/, cls: 'warning', summary: 'metadata kept, no response' },
+  { pattern: /does not have a valid role/, cls: 'warning', summary: 'camera hint skipped: no valid role' },
+  { pattern: /"hint" must be a nonempty string/, cls: 'warning', summary: 'look-at hint treated as omitted' },
+];
+
+export function classifyLoadMessage(message: LoadMessage, hostRules: readonly MessageRule[] = []): DiagnosticRow {
+  const rule = [...hostRules, ...LOADER_MESSAGE_RULES].find((r) => r.pattern.test(message.text));
+  return rule == null
+    ? { ...message, cls: 'warning', summary: message.text }
+    : { ...message, cls: rule.cls, summary: rule.summary, specRef: rule.specRef, note: rule.note };
+}
+
+const format = (args: unknown[]): string => args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : JSON.stringify(a) ?? String(a))).join(' ');
+
+/** Runs one load with console.warn/error recorded (and still printed); a thrown error is returned, not rethrown. */
+export async function captureConsole<T>(load: () => Promise<T>): Promise<{ result?: T; messages: LoadMessage[]; error?: unknown }> {
+  const messages: LoadMessage[] = [];
+  const { warn, error } = console;
+  console.warn = (...args: unknown[]) => { messages.push({ level: 'warn', text: format(args) }); warn.apply(console, args); };
+  console.error = (...args: unknown[]) => { messages.push({ level: 'error', text: format(args) }); error.apply(console, args); };
+  try {
+    return { result: await load(), messages };
+  } catch (thrown) {
+    return { messages, error: thrown };
+  } finally {
+    console.warn = warn; console.error = error;
+  }
+}

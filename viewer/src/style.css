@@ -487,3 +487,32 @@ option:disabled {
   background: rgba(0, 0, 0, 0.8);
   border: 1px solid #00ffff;
 }
+
+/* == Debug mode hosts (the module brings its own scoped styles) ===================================== */
+#debug-drawer {
+  width: 440px;
+  flex: 1 1 0;
+  min-height: 260px;
+}
+
+#debug-drawer:empty {
+  display: none;
+}
+
+body.debug-on #info {
+  max-height: 42%;
+}
+
+#debug-legend {
+  position: fixed;
+  top: 12px;
+  left: 352px;
+  right: 272px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#debug-legend > * {
+  pointer-events: auto;
+}

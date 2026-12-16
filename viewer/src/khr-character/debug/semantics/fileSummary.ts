@@ -187,3 +187,21 @@ export function sampleFeatures(summary: Pick<FileSummary, 'expressions' | 'expre
     primitiveVisibility: summary.primitiveVisibilityHints.items.length,
   };
 }
+
+export interface PartitionRow { index: number; name: string | null; detail?: string }
+export interface AnimationPartition { total: number; expression: PartitionRow[]; referencePose: PartitionRow[]; other: PartitionRow[] }
+
+/** Splits the file's animations into expression / reference-pose / other, as the File tab shows them. */
+export function animationPartition(summary: Pick<FileSummary, 'animations' | 'expressions' | 'referencePoses'>): AnimationPartition {
+  const byAnimation = new Map<number, ExpressionFacts[]>();
+  for (const e of summary.expressions.items) if (e.animation != null) byAnimation.set(e.animation, [...(byAnimation.get(e.animation) ?? []), e]);
+  return {
+    total: summary.animations.total,
+    expression: summary.animations.expression.map((index) => {
+      const entries = byAnimation.get(index) ?? [];
+      return { index, name: entries[0]?.name ?? null, detail: entries.map((e) => `expression ${e.index}`).join(', ') };
+    }),
+    referencePose: summary.referencePoses.items.map((p) => ({ index: p.animation, name: p.name, detail: p.poseType ?? undefined })),
+    other: summary.animations.other.map((index, i) => ({ index, name: summary.animations.otherNames[i] ?? null })),
+  };
+}

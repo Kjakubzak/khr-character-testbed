@@ -36,6 +36,8 @@ import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character
 import { SamplePicker } from './ui/samplePicker';
 import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
+import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource } from './khr-character/debug/index';
+import { debugKeyAction, viewerMessageRules, viewerPolicyRows } from './viewerDebug';
 
 // == basic Three.js stuff =========================================================================
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -63,6 +65,8 @@ css2dRenderer.setSize(window.innerWidth, window.innerHeight);
 const gui = new GUI();
 applyVariables(document.documentElement, panelCssVariables(tokens.panel));
 applyVariables(gui.domElement, lilGuiVariables(tokens.panel));
+const paramsDebug = { debugMode: false };
+const debugModeController = gui.add(paramsDebug, 'debugMode').name('Debug mode').onChange((value: boolean) => setDebugMode(value));
 
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 20);
 camera.position.set(0, 1, 3);
@@ -347,17 +351,67 @@ clipSelect.addEventListener('change', () => {
 
 async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: string | null): Promise<boolean> {
   const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+  let json: Record<string, any> | null = null;
+  try { json = parseGltfJson(bytes); } catch { json = null; }
   try {
-    const isAnimation = await handleLoadGLTF(url);
-    if (!isAnimation) {
-      try { currentSummary = summarizeFile(parseGltfJson(bytes), { name, sha256 }); } catch { currentSummary = null; }
-      setupClipSelect();
+    const { result: isAnimation, messages, error } = await captureConsole(() => handleLoadGLTF(url));
+    if (error != null) {
+      if (json?.extensions?.VRMC_vrm_animation == null) setDebugSource({ gltf: null, json, fileName: name, sha256, messages, loadError: error });
+      throw error;
     }
-    return isAnimation;
+    if (!isAnimation) {
+      currentSummary = json != null ? summarizeFile(json, { name, sha256 }) : null;
+      setupClipSelect();
+      setDebugSource({ gltf: currentGLTF, json, fileName: name, sha256, messages });
+    } else if (debugSource != null) {
+      setDebugSource({ ...debugSource, messages: [...(debugSource.messages ?? []), ...messages] });
+    }
+    return isAnimation === true;
   } finally {
     URL.revokeObjectURL(url);
   }
 }
+
+// == Debug mode: the reusable KHR_character debug module, mounted by this viewer ==================
+// Nothing is built until Debug mode is first switched on; it is never remembered between visits.
+let debug: KHRCharacterDebug | null = null;
+let debugSource: KHRCharacterDebugSource | null = null;
+let debugHidden = false;
+
+function setDebugSource(source: KHRCharacterDebugSource): void {
+  debugSource = source;
+  debug?.setSource(source);
+}
+
+function setDebugMode(enabled: boolean): void {
+  paramsDebug.debugMode = enabled;
+  debugModeController.updateDisplay();
+  if (enabled && debug == null) {
+    const leftColumn = document.getElementById('left-column') as HTMLDivElement;
+    const drawer = Object.assign(document.createElement('div'), { id: 'debug-drawer' });
+    const legendHost = Object.assign(document.createElement('div'), { id: 'debug-legend' });
+    leftColumn.append(drawer);
+    document.body.append(legendHost);
+    debug = createKHRCharacterDebug({
+      ...debugSource, container: drawer, legendContainer: legendHost, scene, camera,
+      hostPolicies: viewerPolicyRows(camera), messageRules: viewerMessageRules, topics: viewerParams.debug.topics,
+      facts: [{ label: 'maxTextureArrayLayers of this WebGPU device (limits morph targets per mesh)', value: String(maxTextureArrayLayers) }],
+      legendHint: 'D toggles · Shift+H hides',
+    });
+  }
+  debug?.setEnabled(enabled);
+  document.body.classList.toggle('debug-on', enabled && !debugHidden);
+}
+
+window.addEventListener('keydown', (event) => {
+  const action = debugKeyAction(event, document.activeElement as HTMLElement | null);
+  if (action === 'toggle') setDebugMode(!paramsDebug.debugMode);
+  if (action === 'hide' && debug != null && paramsDebug.debugMode) {
+    debugHidden = !debugHidden;
+    debug.setHidden(debugHidden);
+    document.body.classList.toggle('debug-on', !debugHidden);
+  }
+});
 
 async function loadSampleEntry(entry: SampleEntry): Promise<void> {
   const generation = ++loadGeneration;
@@ -388,6 +442,7 @@ for (const entry of listedSamples) {
 // load the requested sample, else the bundled hero, at the beginning
 const requestedSample = listedSamples.find((entry) => entry.id === viewerParams.sample);
 await loadSampleEntry(requestedSample ?? listedSamples[0]);
+if (viewerParams.debug.enabled) setDebugMode(true);
 if (viewerParams.sample != null && requestedSample == null) picker.setStatus('error', `Unknown sample "${viewerParams.sample}"; loaded the default instead`);
 
 // == camera hint helper ===========================================================================
@@ -455,6 +510,7 @@ renderer.setAnimationLoop(() => {
       currentLookatTargetHelper.visible = paramsLookatTargets.showLookatTargets;
       if (currentLookatTargetHelper.visible) currentLookatTargetHelper.update();
     }
+    debug?.update(delta);
     css2dRenderer.render(scene, camera); renderer.render(scene, camera);
   };
   const pose = referencePoseByLabel.get(paramsReferencePose.referencePose);

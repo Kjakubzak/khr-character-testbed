@@ -1,0 +1,167 @@
+import type * as THREE from 'three';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { fileChecks, largestMorphTargetCount } from './checks.ts';
+import { classifyLoadMessage, type LoadMessage, type MessageRule } from './diagnostics.ts';
+import type { PolicyRow } from './policy.ts';
+import { summarizeFile } from './semantics/fileSummary.ts';
+import type { DebugClass, DebugTool } from './tokens.ts';
+import { h } from './ui/dom.ts';
+import { buildLegend } from './ui/legend.ts';
+import { acquireDebugStyle, releaseDebugStyle } from './ui/styles.ts';
+import type { DebugContext, DebugFact, DebugPanel } from './panels/context.ts';
+import { policyPanel } from './panels/policyPanel.ts';
+import { filePanel } from './panels/filePanel.ts';
+import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
+
+export interface KHRCharacterDebugSource {
+  /** A GLTFLoader result with the KHR_character plugins registered; its parser JSON is the FILE layer. */
+  gltf?: GLTF | null;
+  /** The glTF JSON when there is no gltf (a refused load) or to show other bytes than gltf.parser.json. */
+  json?: Record<string, any> | null;
+  fileName?: string | null;
+  sha256?: string | null;
+  /** console messages captured during the load, e.g. with captureConsole(). */
+  messages?: LoadMessage[];
+  loadError?: unknown;
+}
+
+export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
+  /** The inspector drawer mounts here and fills it. */
+  container: HTMLElement;
+  /** The legend strip mounts here; defaults to the top of `container`. */
+  legendContainer?: HTMLElement;
+  scene?: THREE.Object3D | null;
+  camera?: THREE.Camera | null;
+  /** The host's own choices, shown as POLICY rows next to the loader's. */
+  hostPolicies?: PolicyRow[];
+  /** Extra message rules, e.g. to re-tag the host's own warnings as POLICY. */
+  messageRules?: MessageRule[];
+  /** Runtime facts such as device limits, shown as tool-made rows. */
+  facts?: DebugFact[];
+  /** Tabs to open first: policy, file, diagnostics. */
+  topics?: string[];
+  /** Short key help shown in the legend, e.g. "D toggles · Shift+H hides". */
+  legendHint?: string;
+  tool?: DebugTool;
+}
+
+export interface KHRCharacterDebug {
+  readonly element: HTMLElement;
+  readonly legendElement: HTMLElement;
+  readonly enabled: boolean;
+  /** Refreshes the open panel (throttled to 10 Hz); call it from the render loop. */
+  update(deltaSeconds?: number): void;
+  setEnabled(enabled: boolean): void;
+  /** Hide all debug UI without leaving Debug mode (for clean frames). */
+  setHidden(hidden: boolean): void;
+  /** Show only one class (dim the rest), or every class with null. */
+  setLayers(cls: DebugClass | null): void;
+  showTab(id: string): void;
+  /** Point the tools at another file (a new load) without rebuilding the drawer. */
+  setSource(source: KHRCharacterDebugSource): void;
+  dispose(): void;
+}
+
+const UPDATE_INTERVAL = 0.1;
+
+export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRCharacterDebug {
+  acquireDebugStyle();
+  const tool = options.tool ?? 'three.js';
+  const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel()];
+  let ctx: DebugContext;
+  let active = panels.find((p) => options.topics?.includes(p.id))?.id ?? panels[0].id;
+  let enabled = true, hidden = false, sinceUpdate = UPDATE_INTERVAL;
+  const built = new Map<string, HTMLElement>();
+
+  const legend = buildLegend(tool, options.legendHint, (cls) => api.setLayers(cls));
+  const tabs = h('div', { class: 'khrdbg-tabs', role: 'tablist', 'aria-label': 'Inspector tabs' });
+  const body = h('div', { class: 'khrdbg-body' });
+  const fileLabel = h('span', { class: 'khrdbg-file' });
+  const element = h('div', { class: 'khrdbg-root khrdbg-panel khrdbg-inspector', role: 'region', 'aria-label': 'KHR_character inspector' },
+    h('div', { class: 'khrdbg-head' }, h('h2', { class: 'khrdbg-title' }, 'Inspector'), fileLabel), tabs, body);
+  (options.legendContainer ?? options.container).append(legend.element);
+  options.container.append(element);
+
+  function makeContext(source: KHRCharacterDebugSource): DebugContext {
+    const json = source.json ?? (source.gltf?.parser.json as Record<string, any> | undefined) ?? null;
+    const summary = json != null ? summarizeFile(json, { name: source.fileName ?? null, sha256: source.sha256 ?? null, tool }) : null;
+    const facts = [...(options.facts ?? [])];
+    if (json != null) facts.push({ label: 'largest morph-target count on one mesh in the file', value: String(largestMorphTargetCount(json)) });
+    return {
+      tool, gltf: source.gltf ?? null, json, summary, checks: json != null ? fileChecks(json) : [],
+      diagnostics: (source.messages ?? []).map((m) => classifyLoadMessage(m, options.messageRules)),
+      loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
+      fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
+    };
+  }
+
+  function renderTabs(): void {
+    tabs.replaceChildren(...panels.map((panel) => {
+      const count = panel.count?.(ctx) ?? null;
+      const tab = h('button', { class: 'khrdbg-tab', role: 'tab', type: 'button', 'aria-selected': String(panel.id === active), id: `khrdbg-tab-${panel.id}` },
+        panel.label, count ? h('span', { class: `khrdbg-count${count.alert ? ' khrdbg-count-alert' : ''}` }, String(count.value)) : null);
+      tab.addEventListener('click', () => api.showTab(panel.id));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (step === 0) return;
+        const next = panels[(panels.findIndex((p) => p.id === active) + step + panels.length) % panels.length];
+        api.showTab(next.id);
+        (tabs.querySelector(`#khrdbg-tab-${next.id}`) as HTMLElement | null)?.focus();
+      });
+      return tab;
+    }));
+  }
+
+  function renderBody(): void {
+    const panel = panels.find((p) => p.id === active)!;
+    let view = built.get(panel.id);
+    if (view == null) { view = panel.build(ctx); built.set(panel.id, view); }
+    body.replaceChildren(view);
+  }
+
+  function load(source: KHRCharacterDebugSource): void {
+    for (const panel of panels) panel.dispose?.();
+    built.clear();
+    ctx = makeContext(source);
+    fileLabel.textContent = ctx.fileName ?? '';
+    renderTabs();
+    renderBody();
+  }
+
+  const api: KHRCharacterDebug = {
+    element,
+    legendElement: legend.element,
+    get enabled() { return enabled; },
+    update(deltaSeconds = UPDATE_INTERVAL) {
+      if (!enabled || hidden) return;
+      sinceUpdate += deltaSeconds;
+      if (sinceUpdate < UPDATE_INTERVAL) return;
+      sinceUpdate = 0;
+      panels.find((p) => p.id === active)?.update?.(ctx);
+    },
+    setEnabled(value) { enabled = value; element.hidden = legend.element.hidden = !enabled || hidden; },
+    setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; },
+    setLayers(cls) {
+      for (const root of [element, legend.element]) {
+        if (cls == null) root.removeAttribute('data-khrdbg-focus'); else root.setAttribute('data-khrdbg-focus', cls);
+      }
+      legend.setFocus(cls);
+    },
+    showTab(id) {
+      if (!panels.some((p) => p.id === id)) return;
+      active = id;
+      renderTabs();
+      renderBody();
+      sinceUpdate = UPDATE_INTERVAL;
+    },
+    setSource: load,
+    dispose() {
+      for (const panel of panels) panel.dispose?.();
+      element.remove();
+      legend.element.remove();
+      releaseDebugStyle();
+    },
+  };
+  load(options);
+  return api;
+}
