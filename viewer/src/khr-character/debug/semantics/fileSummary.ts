@@ -70,7 +70,7 @@ export function summarizeFile(gltf: Json, options: { name?: string | null; sha25
   const designation = { layer: 'file' as const, pointer: '/extensionsUsed', listed: used.includes('KHR_character'),
     required: required.includes('KHR_character'), legacyObject: 'KHR_character' in ext };
   if (designation.legacyObject) {
-    issues.push({ code: 'KHR_CHARACTER_LEGACY_OBJECT', severity: 'error', pointer: '/extensions/KHR_character', specRef: 'KHR_character:37' });
+    issues.push({ code: 'KHR_CHARACTER_LEGACY_OBJECT', severity: 'error', pointer: '/extensions/KHR_character', specRef: 'KHR_character:39' });
   }
   for (const hint of HINTS_NOT_REQUIRED) {
     if (required.includes(hint)) issues.push({ code: 'PROHIBITED_EXTENSION_REQUIRED', severity: 'error', pointer: '/extensionsRequired', message: hint });
@@ -147,7 +147,7 @@ export function summarizeFile(gltf: Json, options: { name?: string | null; sha25
 
   const notes: FileSummary['notes'] = [];
   if (cams.some((c) => c.role === 'default_view')) notes.push({ text: 'default_view is a SHOULD for automatic choice only', specRef: 'KHR_node_camera_hint:103' });
-  if (expressions.length) notes.push({ text: 'How expression results combine with other writers is left to the host', specRef: 'KHR_character_expression:205' });
+  if (expressions.length) notes.push({ text: 'How expression results combine with other writers is left to the host', specRef: 'KHR_character_expression:264' });
 
   return {
     schema: SEMANTICS_SCHEMA, specRevision: SPEC_REVISION, tool: options.tool ?? 'three.js',

@@ -5,11 +5,11 @@
   "note": "Vendored unchanged. A tool's file and spec-calc sections must equal these, ignoring tool, file, derived, policy and events.",
   "files": {
     "SC-Body.semantics.json": "c085207f5cfefa72a5621701d363cf512f64b47821e3b2a6326724eb14e8f513",
-    "SC-FacePlus.semantics.json": "8db231e53d8de1e32f991912943a2d44ba38020341a7096c500486b74db1c87d",
+    "SC-FacePlus.semantics.json": "e89a47916baa4da1662192fd0ea6c3db51db89088376f78aefe557b842589ba6",
     "VH-Primitive.semantics.json": "57706203e4f76d1a6c22c9dcf1cb116096c27b319215f9435ba023baafa16f7e",
     "proxy.semantics.json": "6dd15b8e3b13c84855c1feabcf7e03307fbc0a86a44ca142ae6b4c42101933c5",
-    "pubchar.semantics.json": "77392a10566fcc8d31855989eb2420ac24785cce604d359c05466e2b1393e87e",
-    "pubchar_arkit.semantics.json": "38b61ab05865cec87679f8289c2ead6eb6ed3d46458393e17df14a0bb8ec9080"
+    "pubchar.semantics.json": "af4cff718572384178e9429393a4394e5bcfdcd94e9ef2b3a62ff81a2222165e",
+    "pubchar_arkit.semantics.json": "ad866c6a31ef91df3a9fa28790bc46e1c8c7ab5ce5f46d9309b7fe316d8148ad"
   },
   "redacted": {
     "pubchar.semantics.json": "skeletonMappings roles[].nodeName set to null",
