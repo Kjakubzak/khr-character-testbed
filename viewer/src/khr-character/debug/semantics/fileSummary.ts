@@ -128,7 +128,7 @@ export function summarizeFile(gltf: Json, options: { name?: string | null; sha25
         pointer: `/nodes/${i}/extensions/KHR_node_camera_hint` });
     }
     if ('KHR_node_lookat_target' in ne) {
-      looks.push({ node: i, nodeName: n.name ?? null, pointer: `/nodes/${i}/extensions/KHR_node_lookat_target`, ...obj(ne.KHR_node_lookat_target) });
+      looks.push({ ...obj(ne.KHR_node_lookat_target), node: i, nodeName: n.name ?? null, pointer: `/nodes/${i}/extensions/KHR_node_lookat_target` });
     }
     if ('KHR_node_visibility_hint' in ne) {
       const h = obj(ne.KHR_node_visibility_hint), roles: string[] = h.roles ?? [];

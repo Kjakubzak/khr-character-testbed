@@ -147,3 +147,16 @@ test('the debug module imports nothing from the viewer', () => {
   }
   assert.ok(fs.existsSync(path.join(moduleRoot, 'README.md')));
 });
+
+test('file keys in a look-at marker cannot overwrite the summary fields', () => {
+  const summary = summarizeFile({ extensionsUsed: ['KHR_node_lookat_target'],
+    nodes: [{ name: 'eye', extensions: { KHR_node_lookat_target: { node: '<script>', nodeName: 'x', pointer: '/x', hint: 'ACME_eye' } } }] });
+  assert.deepEqual(summary.lookAtMarkers.items, [{ node: 0, nodeName: 'eye', pointer: '/nodes/0/extensions/KHR_node_lookat_target', hint: 'ACME_eye' }]);
+});
+
+test('the debug module never builds DOM from markup strings', () => {
+  const files: string[] = [];
+  const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.ts')) files.push(p); } };
+  walk(moduleRoot);
+  for (const file of files) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, file);
+});
