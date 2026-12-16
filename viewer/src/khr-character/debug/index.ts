@@ -17,3 +17,5 @@ export type { PolicyRow } from './policy.ts';
 export { createKHRCharacterDebug } from './createKHRCharacterDebug.ts';
 export type { KHRCharacterDebug, KHRCharacterDebugOptions, KHRCharacterDebugSource } from './createKHRCharacterDebug.ts';
 export type { DebugFact } from './panels/context.ts';
+export { compositionClass, mappingFanOut, movedComponents, suppressionGraph, suppressionTerms } from './expressions.ts';
+export type { FanOut, FanOutRow, MappingSet, SuppressedTarget, SuppressionGraph, SuppressionSource, SuppressionTerm } from './expressions.ts';

@@ -22,6 +22,13 @@ export interface DebugContext {
   fileName: string | null;
   scene: THREE.Object3D | null;
   camera: THREE.Camera | null;
+  hooks: DebugHooks;
+}
+
+/** Ways a tool may hand control back to the host app. */
+export interface DebugHooks {
+  /** The Expr tab switched between the host's direct sliders and a mapping set it drives itself. */
+  onDriverModeChange?(mode: 'direct' | 'mapped', setId?: string): void;
 }
 
 export interface DebugPanel {

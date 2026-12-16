@@ -383,6 +383,15 @@ function setDebugSource(source: KHRCharacterDebugSource): void {
   debug?.setSource(source);
 }
 
+// While the Expr tab drives a mapping set, the native sliders would silently disagree with the drivers.
+function setNativeSlidersEnabled(enabled: boolean): void {
+  for (const controller of guiExpressions.controllersRecursive()) controller.enable(enabled);
+  if (!enabled) return;
+  for (const expression of currentExpressionManager?.expressions ?? []) {
+    currentExpressionManager?.setValue(expression.index, paramsExpressions[`${expression.expressionName} (${expression.index})`] ?? 0);
+  }
+}
+
 function setDebugMode(enabled: boolean): void {
   paramsDebug.debugMode = enabled;
   debugModeController.updateDisplay();
@@ -397,6 +406,7 @@ function setDebugMode(enabled: boolean): void {
       hostPolicies: viewerPolicyRows(camera), messageRules: viewerMessageRules, topics: viewerParams.debug.topics,
       facts: [{ label: 'maxTextureArrayLayers of this WebGPU device (limits morph targets per mesh)', value: String(maxTextureArrayLayers) }],
       legendHint: 'D toggles · Shift+H hides',
+      onDriverModeChange: (mode) => setNativeSlidersEnabled(mode === 'direct'),
     });
   }
   debug?.setEnabled(enabled);

@@ -21,7 +21,9 @@ Every row carries one class, with the same words, colours and shapes in every KH
 
 Tabs: **Policy** (host and loader choices, each with its code location), **File** (designation, extensions,
 animation partition, verbatim root objects, node and primitive hints), **Diag** (spec checks, captured load
-messages re-tagged by who decided, runtime facts). Click a legend chip to dim every other class.
+messages re-tagged by who decided, runtime facts), **Expr** (drivers with u and v bars, the suppression graph with
+live `v = u·(1 − clamp(Σ))` lines, the mapping fan-out with `mappedNative`, and one expression's channels down to
+morph index, glTF extras name and three.js influence). Click a legend chip to dim every other class.
 
 `summarizeFile(json)` builds the FILE and SPEC-CALC sections of the shared `khr-character-semantics/1` snapshot
 (`khr-character-semantics-1.schema.json`); its output equals the reference goldens in `tests/fixtures/semantics/`.
@@ -60,9 +62,11 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setSource(source), dispos
 | `hostPolicies` | The host's own choices as `{ setting, value, ref: { file, keyword }, specRef }` rows |
 | `messageRules` | Extra `{ pattern, cls, summary, specRef }` rules, e.g. to tag the host's warnings as `POLICY` |
 | `facts` | Runtime facts (device limits) shown as `THREE.JS` rows |
-| `topics` | Tabs to open first (`policy`, `file`, `diagnostics`) |
+| `topics` | Tabs to open first (`policy`, `file`, `diagnostics`, `expressions`) |
+| `onDriverModeChange` | Called with `'mapped'` when the Expr tab drives a mapping set and `'direct'` when it hands back, so the host can disable its own sliders |
 | `legendHint` | Key help shown in the legend |
 
 Pure exports: `summarizeFile`, `animationPartition`, `fileChecks`, `classifyLoadMessage`, `captureConsole`,
 `largestMorphTargetCount`, `libraryPolicyRows`, `cameraHintDisplayName`, `nodeHintDisplayName`,
-`primitiveHintDisplayName`, `legendItems`, `badgeText`, `DEBUG_TOKENS`.
+`primitiveHintDisplayName`, `suppressionTerms`, `suppressionGraph`, `mappingFanOut`, `compositionClass`,
+`movedComponents`, `legendItems`, `badgeText`, `DEBUG_TOKENS`.

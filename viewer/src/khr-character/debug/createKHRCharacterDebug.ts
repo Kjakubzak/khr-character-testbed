@@ -8,10 +8,11 @@ import type { DebugClass, DebugTool } from './tokens.ts';
 import { h } from './ui/dom.ts';
 import { buildLegend } from './ui/legend.ts';
 import { acquireDebugStyle, releaseDebugStyle } from './ui/styles.ts';
-import type { DebugContext, DebugFact, DebugPanel } from './panels/context.ts';
+import type { DebugContext, DebugFact, DebugHooks, DebugPanel } from './panels/context.ts';
 import { policyPanel } from './panels/policyPanel.ts';
 import { filePanel } from './panels/filePanel.ts';
 import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
+import { expressionsPanel } from './panels/expressionsPanel.ts';
 
 export interface KHRCharacterDebugSource {
   /** A GLTFLoader result with the KHR_character plugins registered; its parser JSON is the FILE layer. */
@@ -38,11 +39,13 @@ export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
   messageRules?: MessageRule[];
   /** Runtime facts such as device limits, shown as tool-made rows. */
   facts?: DebugFact[];
-  /** Tabs to open first: policy, file, diagnostics. */
+  /** Tabs to open first: policy, file, diagnostics, expressions. */
   topics?: string[];
   /** Short key help shown in the legend, e.g. "D toggles · Shift+H hides". */
   legendHint?: string;
   tool?: DebugTool;
+  /** Called when the Expr tab takes over the drivers with a mapping set, and when it hands them back. */
+  onDriverModeChange?: DebugHooks['onDriverModeChange'];
 }
 
 export interface KHRCharacterDebug {
@@ -67,7 +70,7 @@ const UPDATE_INTERVAL = 0.1;
 export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRCharacterDebug {
   acquireDebugStyle();
   const tool = options.tool ?? 'three.js';
-  const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel()];
+  const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel(), expressionsPanel()];
   let ctx: DebugContext;
   let active = panels.find((p) => options.topics?.includes(p.id))?.id ?? panels[0].id;
   let enabled = true, hidden = false, sinceUpdate = UPDATE_INTERVAL;
@@ -92,6 +95,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       diagnostics: (source.messages ?? []).map((m) => classifyLoadMessage(m, options.messageRules)),
       loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
       fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
+      hooks: { onDriverModeChange: options.onDriverModeChange },
     };
   }
 
