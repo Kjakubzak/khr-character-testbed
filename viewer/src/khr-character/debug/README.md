@@ -23,7 +23,11 @@ Tabs: **Policy** (host and loader choices, each with its code location), **File*
 animation partition, verbatim root objects, node and primitive hints), **Diag** (spec checks, captured load
 messages re-tagged by who decided, runtime facts), **Expr** (drivers with u and v bars, the suppression graph with
 live `v = u·(1 − clamp(Σ))` lines, the mapping fan-out with `mappedNative`, and one expression's channels down to
-morph index, glTF extras name and three.js influence). Click a legend chip to dim every other class.
+morph index, glTF extras name and three.js influence), **Skel** (each mapping set's role → node table, the objects
+three.js made, the host's retarget choices, skin joints with no role) and **Cam** (every camera hint with its file
+projection, the three.js binding, an audit of `camera` vs `node.camera`, the subject point and the recommended
+`default_view`). Two viewport overlays draw role dots with segments to the nearest mapped ancestor, and each hint's
+file projection at its initial frame with its subject point. Click a legend chip to dim every other class.
 
 `summarizeFile(json)` builds the FILE and SPEC-CALC sections of the shared `khr-character-semantics/1` snapshot
 (`khr-character-semantics-1.schema.json`); its output equals the reference goldens in `tests/fixtures/semantics/`.
@@ -49,7 +53,7 @@ Create it only when the user asks for it; until then nothing is built.
 ## API
 
 `createKHRCharacterDebug(options)` returns `{ element, legendElement, enabled, update(dt), setEnabled(on),
-setHidden(hidden), setLayers(cls | null), showTab(id), setSource(source), dispose() }`.
+setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setSource(source), dispose() }`.
 
 | Option | Purpose |
 |---|---|
@@ -62,11 +66,17 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setSource(source), dispos
 | `hostPolicies` | The host's own choices as `{ setting, value, ref: { file, keyword }, specRef }` rows |
 | `messageRules` | Extra `{ pattern, cls, summary, specRef }` rules, e.g. to tag the host's warnings as `POLICY` |
 | `facts` | Runtime facts (device limits) shown as `THREE.JS` rows |
-| `topics` | Tabs to open first (`policy`, `file`, `diagnostics`, `expressions`) |
+| `topics` | Tabs and overlays to open first (`policy`, `file`, `diagnostics`, `expressions`, `skeleton`, `cameras`) |
+| `onLookThrough`, `onBackToOrbit` | Let the Cam tab render through a hint; the host decides fitting, near/far and orbit |
+| `retarget` | The host's retarget adapter `{ setId, skipped, required, label, restFromTPose }` for the Skel tab |
+| `overlays` | `{ cameras, skeleton }` overlays to start with (also turned on by `topics`) |
+| `onOverlayChange` | Told when an overlay is switched from inside the inspector |
 | `onDriverModeChange` | Called with `'mapped'` when the Expr tab drives a mapping set and `'direct'` when it hands back, so the host can disable its own sliders |
 | `legendHint` | Key help shown in the legend |
 
 Pure exports: `summarizeFile`, `animationPartition`, `fileChecks`, `classifyLoadMessage`, `captureConsole`,
 `largestMorphTargetCount`, `libraryPolicyRows`, `cameraHintDisplayName`, `nodeHintDisplayName`,
 `primitiveHintDisplayName`, `suppressionTerms`, `suppressionGraph`, `mappingFanOut`, `compositionClass`,
-`movedComponents`, `legendItems`, `badgeText`, `DEBUG_TOKENS`.
+`movedComponents`, `cameraHintAudit`, `recommendedDefaultView`, `describeProjection`, `frustumOutline`,
+`isStandardCameraRole`, `nearestMappedAncestors`, `unmappedSkinJoints`, `retargetRows`, `legendItems`, `badgeText`,
+`DEBUG_TOKENS`.

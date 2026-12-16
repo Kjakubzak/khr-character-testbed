@@ -4,6 +4,7 @@ import type { FileCheck } from '../checks.ts';
 import type { DiagnosticRow } from '../diagnostics.ts';
 import type { PolicyRow } from '../policy.ts';
 import type { FileSummary } from '../semantics/fileSummary.ts';
+import type { RetargetPolicy } from '../skeleton.ts';
 import type { DebugTool } from '../tokens.ts';
 
 export interface DebugFact { label: string; value: string }
@@ -23,12 +24,37 @@ export interface DebugContext {
   scene: THREE.Object3D | null;
   camera: THREE.Camera | null;
   hooks: DebugHooks;
+  retarget: (RetargetPolicy & { restFromTPose: boolean }) | null;
+  overlays: OverlayControl;
+}
+
+export type OverlayName = 'cameras' | 'skeleton';
+export interface OverlayControl {
+  isOn(name: OverlayName): boolean;
+  set(name: OverlayName, on: boolean): void;
+  setSkeleton(options: { set?: string; labels?: boolean }): void;
+  skeletonState(): { set: string | null; labels: boolean };
+}
+
+export interface LookThroughView {
+  /** glTF node index of the hint. */
+  node: number;
+  displayName: string;
+  /** The hint's initial frame (scale removed, CAM:48-52). */
+  frame: THREE.Matrix4;
+  /** The camera three.js built from the file projection, if any. */
+  projection: THREE.Camera | null;
+  /** World position to aim at, only when the user asked to aim at the subject point. */
+  aim: THREE.Vector3 | null;
 }
 
 /** Ways a tool may hand control back to the host app. */
 export interface DebugHooks {
   /** The Expr tab switched between the host's direct sliders and a mapping set it drives itself. */
   onDriverModeChange?(mode: 'direct' | 'mapped', setId?: string): void;
+  /** Render through a camera hint (the host decides fitting, near/far and orbit). */
+  onLookThrough?(view: LookThroughView): void;
+  onBackToOrbit?(): void;
 }
 
 export interface DebugPanel {

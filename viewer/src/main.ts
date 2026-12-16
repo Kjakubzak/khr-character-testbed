@@ -36,8 +36,8 @@ import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character
 import { SamplePicker } from './ui/samplePicker';
 import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
-import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource } from './khr-character/debug/index';
-import { debugKeyAction, viewerMessageRules, viewerPolicyRows } from './viewerDebug';
+import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName } from './khr-character/debug/index';
+import { debugKeyAction, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
 
 // == basic Three.js stuff =========================================================================
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -72,6 +72,41 @@ const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerH
 camera.position.set(0, 1, 3);
 
 const controls = new OrbitControls(camera, renderer.domElement);
+// The orbit camera is the default view; Debug mode's "Look through" swaps in a camera built from a hint.
+let renderCamera: THREE.Camera = camera;
+canvas.dataset.view = 'orbit';
+
+function lookThroughHint(view: LookThroughView): void {
+  const aspect = window.innerWidth / window.innerHeight;
+  const source = view.projection ?? camera;
+  const hintCamera = source.clone() as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  hintCamera.removeFromParent();
+  if ((hintCamera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+    (hintCamera as THREE.PerspectiveCamera).aspect = aspect;
+  } else {
+    const ortho = hintCamera as THREE.OrthographicCamera;
+    const halfHeight = (ortho.top - ortho.bottom) / 2;
+    ortho.left = -halfHeight * aspect; ortho.right = halfHeight * aspect;
+  }
+  hintCamera.updateProjectionMatrix();
+  hintCamera.matrixAutoUpdate = false;
+  hintCamera.matrix.copy(view.frame);
+  if (view.aim != null) {
+    const position = new THREE.Vector3().setFromMatrixPosition(view.frame);
+    const up = new THREE.Vector3().setFromMatrixColumn(view.frame, 1);
+    hintCamera.matrix.lookAt(position, view.aim, up).setPosition(position);
+  }
+  hintCamera.updateMatrixWorld(true);
+  renderCamera = hintCamera;
+  controls.enabled = false;
+  canvas.dataset.view = `hint ${view.node}`;
+}
+
+function backToOrbit(): void {
+  renderCamera = camera;
+  controls.enabled = true;
+  canvas.dataset.view = 'orbit';
+}
 controls.target.set(0, 1, 0);
 controls.update();
 
@@ -377,9 +412,12 @@ async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: strin
 let debug: KHRCharacterDebug | null = null;
 let debugSource: KHRCharacterDebugSource | null = null;
 let debugHidden = false;
+let guiDebug: GUI | null = null;
+const paramsDebugOverlays: Record<OverlayName, boolean> = { cameras: false, skeleton: false };
 
 function setDebugSource(source: KHRCharacterDebugSource): void {
   debugSource = source;
+  backToOrbit();
   debug?.setSource(source);
 }
 
@@ -407,9 +445,21 @@ function setDebugMode(enabled: boolean): void {
       facts: [{ label: 'maxTextureArrayLayers of this WebGPU device (limits morph targets per mesh)', value: String(maxTextureArrayLayers) }],
       legendHint: 'D toggles · Shift+H hides',
       onDriverModeChange: (mode) => setNativeSlidersEnabled(mode === 'direct'),
+      onLookThrough: lookThroughHint,
+      onBackToOrbit: backToOrbit,
+      retarget: { ...viewerRetarget, restFromTPose: true },
+      onOverlayChange: (name, on) => { paramsDebugOverlays[name] = on; for (const c of guiDebug?.controllers ?? []) c.updateDisplay(); },
     });
+    guiDebug = gui.addFolder('Debug');
+    guiDebug.add(paramsDebugOverlays, 'cameras').name('Camera frusta').onChange((on: boolean) => debug?.setOverlay('cameras', on));
+    guiDebug.add(paramsDebugOverlays, 'skeleton').name('Skeleton roles').onChange((on: boolean) => debug?.setOverlay('skeleton', on));
+    paramsDebugOverlays.cameras = viewerParams.debug.topics.includes('cameras');
+    paramsDebugOverlays.skeleton = viewerParams.debug.topics.includes('skeleton');
+    for (const c of guiDebug.controllers) c.updateDisplay();
   }
   debug?.setEnabled(enabled);
+  guiDebug?.show(enabled);
+  if (!enabled) backToOrbit();
   document.body.classList.toggle('debug-on', enabled && !debugHidden);
 }
 
@@ -504,7 +554,7 @@ renderer.setAnimationLoop(() => {
 
   if (currentLookat != null && currentExpressionManager != null) {
     if (paramsLookat.lookAtMode === 'camera') {
-      camera.getWorldPosition(lookatTarget);
+      renderCamera.getWorldPosition(lookatTarget);
       currentLookat.target = lookatTarget;
       currentLookat.applyFromTargetToExpressionManager(currentExpressionManager);
     }
@@ -521,7 +571,7 @@ renderer.setAnimationLoop(() => {
       if (currentLookatTargetHelper.visible) currentLookatTargetHelper.update();
     }
     debug?.update(delta);
-    css2dRenderer.render(scene, camera); renderer.render(scene, camera);
+    css2dRenderer.render(scene, renderCamera); renderer.render(scene, renderCamera);
   };
   const pose = referencePoseByLabel.get(paramsReferencePose.referencePose);
   const render = () => { if (pose != null) pose.withPose(draw); else draw(); };

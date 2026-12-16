@@ -1,0 +1,51 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const viewer = 'http://127.0.0.1:5186';
+const ready = (page: Page) => expect(page.locator('#sample-status')).toContainText('Ready', { timeout: 90_000 });
+
+test('Cam tab lists every hint with its audit; frusta overlay; look through and back', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page);
+  const inspector = page.locator('.khrdbg-inspector');
+  await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Cam/);
+  await expect(inspector).toContainText('Portrait');
+  await expect(inspector).toContainText('file has no camera for this hint: no projection (CAM:60)');
+  await expect(inspector).toContainText('subject point: node 5');
+  await expect(page.locator('#css2d-element .khrdbg-label', { hasText: 'Portrait' })).toHaveCount(1);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'orbit');
+  await inspector.getByRole('button', { name: 'Look through' }).first().click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'hint 20');
+  await expect(inspector).toContainText('Looking through Portrait');
+  await inspector.getByRole('button', { name: 'Back to orbit' }).click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'orbit');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'Camera frusta' }).locator('input').uncheck();
+  await expect(page.locator('#css2d-element .khrdbg-label')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Skel tab: roles per set, the retarget card, and role labels on request', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
+  await ready(page);
+  const inspector = page.locator('.khrdbg-inspector');
+  await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Skel/);
+  await expect(inspector).toContainText('vrm1_humanoid · 28 roles');
+  await expect(inspector).toContainText('rest data from reference pose #0 t_pose');
+  await expect(inspector.locator('tr', { hasText: 'hips' }).first()).toBeVisible();
+  await inspector.getByRole('button', { name: 'Role labels' }).click();
+  await expect(page.locator('#css2d-element .khrdbg-label', { hasText: 'hips' })).toHaveCount(1);
+  await page.locator('#sample-select').selectOption('SC-Body');
+  await ready(page);
+  await expect(inspector).toContainText('unity_humanoid_v1 · 19 roles');
+  await expect(inspector).toContainText('does not read this set');
+});
+
+test('opt-in: pubchar shows three hints, the orthographic binding and the default_view star', async ({ page }) => {
+  test.skip(!process.env.KHR_BROWSER_LARGE_SAMPLES, 'set KHR_BROWSER_LARGE_SAMPLES=1 (large sample download or fetch-samples)');
+  await page.goto(`${viewer}/?sample=pubchar&debug=cameras`);
+  await ready(page);
+  const inspector = page.locator('.khrdbg-inspector');
+  await expect(inspector.locator('.khrdbg-hint')).toHaveCount(3);
+  await expect(inspector).toContainText('OrthographicCamera');
+  await expect(inspector).toContainText('★ recommended default view');
+});

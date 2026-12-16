@@ -8,11 +8,15 @@ import type { DebugClass, DebugTool } from './tokens.ts';
 import { h } from './ui/dom.ts';
 import { buildLegend } from './ui/legend.ts';
 import { acquireDebugStyle, releaseDebugStyle } from './ui/styles.ts';
-import type { DebugContext, DebugFact, DebugHooks, DebugPanel } from './panels/context.ts';
+import type { DebugContext, DebugFact, DebugHooks, DebugPanel, OverlayControl, OverlayName } from './panels/context.ts';
 import { policyPanel } from './panels/policyPanel.ts';
 import { filePanel } from './panels/filePanel.ts';
 import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
+import { camerasPanel } from './panels/camerasPanel.ts';
+import { skeletonPanel } from './panels/skeletonPanel.ts';
+import { cameraFrustaOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import type { RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
   /** A GLTFLoader result with the KHR_character plugins registered; its parser JSON is the FILE layer. */
@@ -39,13 +43,22 @@ export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
   messageRules?: MessageRule[];
   /** Runtime facts such as device limits, shown as tool-made rows. */
   facts?: DebugFact[];
-  /** Tabs to open first: policy, file, diagnostics, expressions. */
+  /** Tabs (and their overlays) to open first: policy, file, diagnostics, expressions, skeleton, cameras. */
   topics?: string[];
   /** Short key help shown in the legend, e.g. "D toggles · Shift+H hides". */
   legendHint?: string;
+  /** Told when an overlay is switched from inside the inspector, so host toggles can follow. */
+  onOverlayChange?(name: OverlayName, on: boolean): void;
   tool?: DebugTool;
   /** Called when the Expr tab takes over the drivers with a mapping set, and when it hands them back. */
   onDriverModeChange?: DebugHooks['onDriverModeChange'];
+  /** Render through a camera hint; without it the Cam tab offers no look-through. */
+  onLookThrough?: DebugHooks['onLookThrough'];
+  onBackToOrbit?: DebugHooks['onBackToOrbit'];
+  /** The host's retarget adapter, so the Skel tab can say which roles it uses or skips. */
+  retarget?: RetargetPolicy & { restFromTPose: boolean };
+  /** Viewport overlays to start with; `topics` also turns on the overlay of a tab it names. */
+  overlays?: Partial<Record<OverlayName, boolean>>;
 }
 
 export interface KHRCharacterDebug {
@@ -60,6 +73,7 @@ export interface KHRCharacterDebug {
   /** Show only one class (dim the rest), or every class with null. */
   setLayers(cls: DebugClass | null): void;
   showTab(id: string): void;
+  setOverlay(name: OverlayName, on: boolean): void;
   /** Point the tools at another file (a new load) without rebuilding the drawer. */
   setSource(source: KHRCharacterDebugSource): void;
   dispose(): void;
@@ -70,7 +84,33 @@ const UPDATE_INTERVAL = 0.1;
 export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRCharacterDebug {
   acquireDebugStyle();
   const tool = options.tool ?? 'three.js';
-  const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel(), expressionsPanel()];
+  const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel(), expressionsPanel(), skeletonPanel(), camerasPanel()];
+  const overlayOn: Record<OverlayName, boolean> = {
+    cameras: options.overlays?.cameras ?? options.topics?.includes('cameras') ?? false,
+    skeleton: options.overlays?.skeleton ?? options.topics?.includes('skeleton') ?? false,
+  };
+  const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
+  const skeleton = { set: null as string | null, labels: false };
+  const buildOverlay = (name: OverlayName) => {
+    overlayObjects[name]?.dispose();
+    delete overlayObjects[name];
+    if (!overlayOn[name] || !enabled || hidden || options.scene == null || ctx?.gltf == null) return;
+    const overlay = name === 'cameras' ? cameraFrustaOverlay(ctx) : skeletonRolesOverlay(ctx, skeleton.set ?? ctx.summary?.skeletonMappings.items[0]?.set ?? '', skeleton.labels);
+    options.scene.add(overlay.group);
+    overlay.update();
+    overlayObjects[name] = overlay;
+  };
+  const rebuildOverlays = () => { buildOverlay('cameras'); buildOverlay('skeleton'); };
+  const overlays: OverlayControl = {
+    isOn: (name) => overlayOn[name],
+    set(name, on) { overlayOn[name] = on; buildOverlay(name); options.onOverlayChange?.(name, on); },
+    setSkeleton(next) {
+      const changed = (next.set !== undefined && next.set !== skeleton.set) || (next.labels !== undefined && next.labels !== skeleton.labels);
+      Object.assign(skeleton, Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)));
+      if (changed) buildOverlay('skeleton');
+    },
+    skeletonState: () => ({ ...skeleton }),
+  };
   let ctx: DebugContext;
   let active = panels.find((p) => options.topics?.includes(p.id))?.id ?? panels[0].id;
   let enabled = true, hidden = false, sinceUpdate = UPDATE_INTERVAL;
@@ -95,7 +135,8 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       diagnostics: (source.messages ?? []).map((m) => classifyLoadMessage(m, options.messageRules)),
       loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
       fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
-      hooks: { onDriverModeChange: options.onDriverModeChange },
+      hooks: { onDriverModeChange: options.onDriverModeChange, onLookThrough: options.onLookThrough, onBackToOrbit: options.onBackToOrbit },
+      retarget: options.retarget ?? null, overlays,
     };
   }
 
@@ -127,9 +168,11 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     for (const panel of panels) panel.dispose?.();
     built.clear();
     ctx = makeContext(source);
+    skeleton.set = null;
     fileLabel.textContent = ctx.fileName ?? '';
     renderTabs();
     renderBody();
+    rebuildOverlays();
   }
 
   const api: KHRCharacterDebug = {
@@ -138,13 +181,16 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     get enabled() { return enabled; },
     update(deltaSeconds = UPDATE_INTERVAL) {
       if (!enabled || hidden) return;
+      overlayObjects.cameras?.update();
+      overlayObjects.skeleton?.update();
       sinceUpdate += deltaSeconds;
       if (sinceUpdate < UPDATE_INTERVAL) return;
       sinceUpdate = 0;
       panels.find((p) => p.id === active)?.update?.(ctx);
     },
-    setEnabled(value) { enabled = value; element.hidden = legend.element.hidden = !enabled || hidden; },
-    setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; },
+    setEnabled(value) { enabled = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
+    setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
+    setOverlay: (name, on) => overlays.set(name, on),
     setLayers(cls) {
       for (const root of [element, legend.element]) {
         if (cls == null) root.removeAttribute('data-khrdbg-focus'); else root.setAttribute('data-khrdbg-focus', cls);
@@ -161,6 +207,8 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     setSource: load,
     dispose() {
       for (const panel of panels) panel.dispose?.();
+      overlayObjects.cameras?.dispose();
+      overlayObjects.skeleton?.dispose();
       element.remove();
       legend.element.remove();
       releaseDebugStyle();

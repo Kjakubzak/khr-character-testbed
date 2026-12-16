@@ -1,5 +1,6 @@
 // The viewer's side of the debug module: its keys, its own choices (POLICY rows) and message re-tagging.
-import type { MessageRule, PolicyRow } from './khr-character/debug/index.ts';
+import { VRMRequiredHumanBoneName } from '@pixiv/three-vrm-core';
+import type { MessageRule, PolicyRow, RetargetPolicy } from './khr-character/debug/index.ts';
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 type TargetLike = { tagName: string; isContentEditable: boolean } | null;
@@ -23,6 +24,7 @@ export const viewerPolicyRows = (camera: { fov: number; near: number; far: numbe
   { setting: 'Ordinary clips', value: 'never played on their own; one plays only when picked under Embedded clip', ref: { file: 'main.ts', keyword: 'clipMixer.clipAction(clip).play()' }, specRef: 'EX:121' },
   { setting: 'Look-at mode', value: 'drives gaze only through VRMC_character_expression_lookat (a vendor extension)', ref: { file: 'main.ts', keyword: "lookAtMode: 'none'" }, specRef: 'LA:63-75' },
   { setting: 'Camera-hint helper', value: 'Camera Hint draws the first first_person hint only', ref: { file: 'main.ts', keyword: "h.role === 'first_person'" }, specRef: 'CAM:121-134' },
+  { setting: 'Look through a camera hint', value: 'aspect fitted to the window (orthographic keeps ymag), the file camera\'s near and far, orbit paused; a hint without projection keeps this viewer\'s lens', ref: { file: 'main.ts', keyword: 'function lookThroughHint' }, specRef: 'CAM:123-132' },
   { setting: 'Default sample', value: 'the bundled example, unless ?sample= names another', ref: { file: 'main.ts', keyword: 'requestedSample ?? listedSamples[0]' } },
 ];
 
@@ -32,3 +34,11 @@ export const viewerMessageRules: MessageRule[] = [
   { pattern: /Required bone "[^"]+" is missing/, cls: 'policy', summary: 'VRM retarget refused: a VRM-required bone has no role', specRef: 'SK:68' },
   { pattern: /Skeletal rig mapping "vrm1_humanoid" is not available/, cls: 'policy', summary: 'VRM animation not played: this viewer retargets only vrm1_humanoid' },
 ];
+
+/** This viewer's VRM animation retarget (createKHRCharacterVRMHumanoidRestPose.ts), as the Skel tab reports it. */
+export const viewerRetarget: RetargetPolicy = {
+  setId: 'vrm1_humanoid',
+  skipped: ['leftEye', 'rightEye', 'jaw'],
+  required: Object.values(VRMRequiredHumanBoneName),
+  label: 'this viewer\'s VRM retarget',
+};
