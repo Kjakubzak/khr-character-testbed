@@ -1,0 +1,560 @@
+[
+  {
+    "id": "hero",
+    "title": "VRoid example (bundled)",
+    "group": "Characters",
+    "file": "khr-character-example.glb",
+    "url": null,
+    "bytes": 11105668,
+    "sha256": "5ebe0fac656f8785b79791d10bbce1efd8cd235b717235b66ea3fa66a67e80fc",
+    "spdx": "LicenseRef-VRM-1.0",
+    "licenseUrl": "https://vrm.dev/licenses/1.0/",
+    "credit": "VRoid Studio model by 0b5vr (VRM licence 1.0, personal non-profit)",
+    "modified": true,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr-character-testbed",
+      "commit": "f5f8761e",
+      "path": "viewer/src/assets/khr-character-example.glb"
+    },
+    "features": {
+      "expressions": 18,
+      "mappings": [
+        "vrm1_expressions"
+      ],
+      "skeletons": [
+        "vrm1_humanoid"
+      ],
+      "referencePoses": 0,
+      "cameraHints": 2,
+      "lookAt": 0,
+      "nodeVisibility": 2,
+      "primitiveVisibility": 0
+    },
+    "availability": "bundled",
+    "note": "Converted from VRM by this repository's converter."
+  },
+  {
+    "id": "pubchar",
+    "title": "pubchar",
+    "group": "Characters",
+    "file": "pubchar.glb",
+    "url": "samples/large/pubchar.glb",
+    "remoteUrl": "https://media.githubusercontent.com/media/Kjakubzak/khr_character_testbed/44a72f833596afb61b5441528af7215f01f5c2e5/Assets/SampleAssets/Characters/pubchar/pubchar.glb",
+    "bytes": 34115404,
+    "sha256": "32c1485004f16f149e7c3529ff5c58be53fecdb96aee588f7db7f8cbf6484172",
+    "spdx": "CC-BY-SA-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "Android character by Squarebit Studios, CC BY-SA 4.0, modified",
+    "modified": true,
+    "motionCredits": [
+      {
+        "clips": [
+          "CMU_02_01",
+          "CMU_02_03",
+          "CMU_143_06",
+          "CMU_143_18",
+          "CMU_143_25",
+          "CMU_143_29"
+        ],
+        "credit": "Motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)"
+      },
+      {
+        "clips": [
+          "Neutral_FR",
+          "Neutral_FW",
+          "Neutral_ID"
+        ],
+        "credit": "Motion: The 100STYLE Dataset - Ian Mason, CC BY 4.0 (trimmed, resampled, retargeted)"
+      }
+    ],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "44a72f833596afb61b5441528af7215f01f5c2e5",
+      "path": "Assets/SampleAssets/Characters/pubchar/pubchar.glb"
+    },
+    "features": {
+      "expressions": 188,
+      "mappings": [
+        "vrm1_expressions"
+      ],
+      "skeletons": [
+        "vrm1_humanoid"
+      ],
+      "referencePoses": 2,
+      "cameraHints": 3,
+      "lookAt": 1,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "fetched"
+  },
+  {
+    "id": "pubchar_arkit",
+    "title": "pubchar ARKit names",
+    "group": "Characters",
+    "file": "pubchar_arkit.glb",
+    "url": "samples/large/pubchar_arkit.glb",
+    "remoteUrl": "https://media.githubusercontent.com/media/Kjakubzak/khr_character_testbed/44a72f833596afb61b5441528af7215f01f5c2e5/Assets/SampleAssets/Characters/pubchar_arkit/pubchar_arkit.glb",
+    "bytes": 22929580,
+    "sha256": "bceefa5e52c698ad216b0ac6bb87e39ad8139bd9064aa0bfa3d8474eb667cb8d",
+    "spdx": "CC-BY-SA-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "Android character by Squarebit Studios, CC BY-SA 4.0, modified",
+    "modified": true,
+    "motionCredits": [
+      {
+        "clips": [
+          "CMU_02_01",
+          "CMU_02_03",
+          "CMU_143_06",
+          "CMU_143_18",
+          "CMU_143_25",
+          "CMU_143_29"
+        ],
+        "credit": "Motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)"
+      },
+      {
+        "clips": [
+          "Neutral_FR",
+          "Neutral_FW",
+          "Neutral_ID"
+        ],
+        "credit": "Motion: The 100STYLE Dataset - Ian Mason, CC BY 4.0 (trimmed, resampled, retargeted)"
+      }
+    ],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "44a72f833596afb61b5441528af7215f01f5c2e5",
+      "path": "Assets/SampleAssets/Characters/pubchar_arkit/pubchar_arkit.glb"
+    },
+    "features": {
+      "expressions": 56,
+      "mappings": [
+        "vrm1_expressions"
+      ],
+      "skeletons": [
+        "vrm1_humanoid"
+      ],
+      "referencePoses": 2,
+      "cameraHints": 3,
+      "lookAt": 1,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "fetched"
+  },
+  {
+    "id": "goblin",
+    "title": "goblin (local only)",
+    "group": "Characters",
+    "file": "goblin.glb",
+    "url": "samples/large/goblin.glb",
+    "bytes": 49596888,
+    "sha256": "6df00824b0c340a05804f3250858d0cababc231572ca0af6fb49d02d50616905",
+    "spdx": "CC-BY-SA-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "Goblin character by Meta, CC BY-SA 4.0, modified",
+    "modified": true,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Characters/goblin/goblin.glb"
+    },
+    "features": {
+      "expressions": 38,
+      "mappings": [
+        "vrm1_expressions"
+      ],
+      "skeletons": [
+        "vrm1_humanoid"
+      ],
+      "referencePoses": 1,
+      "cameraHints": 8,
+      "lookAt": 1,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 6
+    },
+    "availability": "local-only",
+    "hidden": true
+  },
+  {
+    "id": "proxy",
+    "title": "Procedural proxy",
+    "group": "CC0 characters",
+    "file": "proxy.glb",
+    "url": "samples/cc0/proxy.glb",
+    "bytes": 223160,
+    "sha256": "927033f607c08ebb14e1f80db2ec8eb56c9d7cf0f8e2c6b8aeab97fb425acb6c",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Procedural proxy (CC0)",
+    "modified": false,
+    "motionCredits": [
+      {
+        "clips": [
+          "Neutral_ID"
+        ],
+        "credit": "Motion: The 100STYLE Dataset - Ian Mason, CC BY 4.0 (trimmed, resampled, retargeted)"
+      }
+    ],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Characters/proxy/proxy.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [
+        "vrm1_humanoid"
+      ],
+      "referencePoses": 1,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-FacePlus",
+    "title": "SC-FacePlus",
+    "group": "Synthetic (CC0)",
+    "file": "SC-FacePlus.glb",
+    "url": "samples/cc0/SC-FacePlus.glb",
+    "bytes": 41312,
+    "sha256": "77e6368d1809332af934b7fc8463b904ce9eeb1c3eabe7ea53e1db6fa3ca12e9",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-FacePlus.glb"
+    },
+    "features": {
+      "expressions": 9,
+      "mappings": [
+        "demo_v1"
+      ],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed",
+    "note": "Same bytes as Characters/synthetic_face/synthetic_face.glb."
+  },
+  {
+    "id": "SC-Face",
+    "title": "SC-Face",
+    "group": "Synthetic (CC0)",
+    "file": "SC-Face.glb",
+    "url": "samples/cc0/SC-Face.glb",
+    "bytes": 39044,
+    "sha256": "3ec4c4a15aa30e1a01a18be843e466a0c21744b52406e597b293c97dc2e0799d",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-Face.glb"
+    },
+    "features": {
+      "expressions": 8,
+      "mappings": [
+        "demo_v1"
+      ],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-ExprEdge",
+    "title": "SC-ExprEdge",
+    "group": "Synthetic (CC0)",
+    "file": "SC-ExprEdge.glb",
+    "url": "samples/cc0/SC-ExprEdge.glb",
+    "bytes": 4112,
+    "sha256": "179b5aa8773700cc03d011bb0a4e073b2dfcac1fc06832ea37257cfc880a820f",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-ExprEdge.glb"
+    },
+    "features": {
+      "expressions": 2,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-SharedTargets",
+    "title": "SC-SharedTargets",
+    "group": "Synthetic (CC0)",
+    "file": "SC-SharedTargets.glb",
+    "url": "samples/cc0/SC-SharedTargets.glb",
+    "bytes": 4548,
+    "sha256": "276136dbd4681b6b4150bb8cb3ed146eecfb331f2c632bfad076caa9b6c96989",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-SharedTargets.glb"
+    },
+    "features": {
+      "expressions": 2,
+      "mappings": [
+        "demo_v1"
+      ],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-Partial",
+    "title": "SC-Partial",
+    "group": "Synthetic (CC0)",
+    "file": "SC-Partial.glb",
+    "url": "samples/cc0/SC-Partial.glb",
+    "bytes": 2708,
+    "sha256": "d8b72f5b1123c9d0fdad55a4fb8c6b274903857b35103da27c2389dc514bc901",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-Partial.glb"
+    },
+    "features": {
+      "expressions": 1,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-Body",
+    "title": "SC-Body",
+    "group": "Synthetic (CC0)",
+    "file": "SC-Body.glb",
+    "url": "samples/cc0/SC-Body.glb",
+    "bytes": 26668,
+    "sha256": "be57e740058d30ba5497169472b15f86f4339bf48e8a63143c44afafdca0791e",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-Body.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [
+        "unity_humanoid_v1"
+      ],
+      "referencePoses": 1,
+      "cameraHints": 1,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "SC-LookAt",
+    "title": "SC-LookAt",
+    "group": "Synthetic (CC0)",
+    "file": "SC-LookAt.glb",
+    "url": "samples/cc0/SC-LookAt.glb",
+    "bytes": 492,
+    "sha256": "beb37d5e0f9db06fcacdf5ab8712aa8b5ab56cb44e6d010d87d00c0448577763",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/SC-LookAt.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 2,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "VH-Node",
+    "title": "VH-Node",
+    "group": "Visibility (CC0)",
+    "file": "VH-Node.glb",
+    "url": "samples/cc0/VH-Node.glb",
+    "bytes": 1208,
+    "sha256": "fc7f270da4331ef1da683dd4f4896bb305ed758ef931f4fc0e40a012bacbc97a",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/VH-Node.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 1,
+      "primitiveVisibility": 0
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "VH-Primitive",
+    "title": "VH-Primitive",
+    "group": "Visibility (CC0)",
+    "file": "VH-Primitive.glb",
+    "url": "samples/cc0/VH-Primitive.glb",
+    "bytes": 1636,
+    "sha256": "0f8c8497fc6f7ef4436d0f62df93ebec301ae1cba69d36a4bd11c622798d5a5f",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/VH-Primitive.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 0,
+      "primitiveVisibility": 1
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "VH-ViewContext",
+    "title": "VH-ViewContext",
+    "group": "Visibility (CC0)",
+    "file": "VH-ViewContext.glb",
+    "url": "samples/cc0/VH-ViewContext.glb",
+    "bytes": 2572,
+    "sha256": "cbb50e8124e4b0ca9b904186e424fb873dce82d2df6343bd6a9c75fabb6dd9e7",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/VH-ViewContext.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 1,
+      "primitiveVisibility": 1
+    },
+    "availability": "committed"
+  },
+  {
+    "id": "VH-Ancestors",
+    "title": "VH-Ancestors",
+    "group": "Visibility (CC0)",
+    "file": "VH-Ancestors.glb",
+    "url": "samples/cc0/VH-Ancestors.glb",
+    "bytes": 3924,
+    "sha256": "cdaee3066a4125dbe4be97a5023343b72d5250474e24009b532c41af070374dd",
+    "spdx": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Synthetic fixture (CC0)",
+    "modified": false,
+    "motionCredits": [],
+    "source": {
+      "repo": "https://github.com/Kjakubzak/khr_character_testbed",
+      "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+      "path": "Assets/SampleAssets/Synthetic/VH-Ancestors.glb"
+    },
+    "features": {
+      "expressions": 0,
+      "mappings": [],
+      "skeletons": [],
+      "referencePoses": 0,
+      "cameraHints": 0,
+      "lookAt": 0,
+      "nodeVisibility": 10,
+      "primitiveVisibility": 2
+    },
+    "availability": "committed"
+  }
+]

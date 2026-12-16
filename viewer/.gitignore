@@ -26,3 +26,6 @@ test-results
 *.njsproj
 *.sln
 *.sw?
+
+# Large samples filled by npm run fetch-samples (CC BY-SA 4.0, never committed)
+public/samples/large/

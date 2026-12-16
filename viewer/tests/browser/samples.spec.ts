@@ -1,0 +1,59 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+const viewer = 'http://127.0.0.1:5186';
+const ready = (page: import('@playwright/test').Page) => expect(page.locator('#sample-status')).toContainText('Ready', { timeout: 60_000 });
+
+test('the picker loads SC-FacePlus, verifies it and credits it', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(viewer);
+  await ready(page);
+  await expect(page.locator('#credits')).toContainText('VRoid Studio model by 0b5vr');
+  await page.locator('#sample-select').selectOption('SC-FacePlus');
+  await ready(page);
+  await expect(page.locator('#sample-status')).toContainText('SHA-256 matches');
+  await expect(page.locator('#credits')).toContainText('Synthetic fixture (CC0)');
+  await expect(page.locator('#sample-chips')).toContainText('expression 9');
+  await expect(page.locator('#sample-chips')).toContainText('mapping demo_v1');
+  await expect(page).toHaveURL(/[?&]sample=SC-FacePlus/);
+  await expect(page.getByText('Expressions', { exact: true }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('?sample= loads on start; the goblin is not listed without ?samples=all', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=proxy`);
+  await ready(page);
+  await expect(page.locator('#sample-select')).toHaveValue('proxy');
+  await expect(page.locator('#credits')).toContainText('Procedural proxy (CC0)');
+  await page.locator('#credits summary').click();
+  await expect(page.locator('#credits')).toContainText('Motion: The 100STYLE Dataset - Ian Mason, CC BY 4.0');
+  await expect(page.locator('#sample-select option[value="goblin"]')).toHaveCount(0);
+  await page.goto(`${viewer}/?samples=all`);
+  await expect(page.locator('#sample-select option[value="goblin"]')).toHaveCount(1);
+});
+
+test('the motion credit appears only while a credited clip plays', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=proxy`);
+  await ready(page);
+  const footerLines = page.locator('#credits .credits-motion');
+  await expect(footerLines).toHaveCount(0);
+  await page.locator('#clip-select').selectOption({ label: '#1 Neutral_ID' });
+  await expect(footerLines).toHaveText(['Motion: The 100STYLE Dataset - Ian Mason, CC BY 4.0 (trimmed, resampled, retargeted)']);
+  await page.locator('#clip-select').selectOption('');
+  await expect(footerLines).toHaveCount(0);
+});
+
+test('a dropped file whose hash matches the catalogue gets its credit', async ({ page }) => {
+  await page.goto(viewer);
+  await ready(page);
+  const bytes = fs.readFileSync(new URL('../../public/samples/cc0/SC-Body.glb', import.meta.url)).toString('base64');
+  await page.evaluate(async (base64) => {
+    const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([data], 'renamed.glb'));
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
+  }, bytes);
+  await ready(page);
+  await expect(page.locator('#sample-status')).toContainText('matches catalogue entry SC-Body');
+  await expect(page.locator('#credits')).toContainText('Synthetic fixture (CC0)');
+});

@@ -1,4 +1,4 @@
-export function handleDragAndDrop(callback: (url: string) => void | Promise<void>) {
+export function handleDragAndDrop(callback: (url: string, file: File) => void | Promise<void>) {
   window.addEventListener('dragover', (event) => {
     event.preventDefault();
   });
@@ -14,7 +14,7 @@ export function handleDragAndDrop(callback: (url: string) => void | Promise<void
     for (const file of files) {
       const url = URL.createObjectURL(file);
       try {
-        await callback(url);
+        await callback(url, file);
       } finally {
         URL.revokeObjectURL(url);
       }

@@ -26,6 +26,16 @@ import type { VisibilityRoleOptions } from './khr-character/visibility-hint/isVi
 import type { KHRCharacterReferencePose } from './khr-character/reference-pose/KHRCharacterReferencePose';
 import type { KHRNodeLookatTargetMarker } from './khr-character/lookat-target/KHRNodeLookatTarget';
 import { KHRNodeLookatTargetHelper } from './khr-character/lookat-target/KHRNodeLookatTargetHelper';
+import catalog from './samples/catalog.json' with { type: 'json' };
+import tokens from './khr-character/debug/tokens.json' with { type: 'json' };
+import { findSampleByHash, listSamples, type SampleEntry } from './samples/catalog';
+import { canHash, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
+import { parseViewerParams } from './viewerParams';
+import { parseGltfJson } from './khr-character/debug/semantics/gltfJson';
+import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character/debug/semantics/fileSummary';
+import { SamplePicker } from './ui/samplePicker';
+import { CreditsFooter, type ExtraCredit } from './ui/credits';
+import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
 
 // == basic Three.js stuff =========================================================================
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -51,6 +61,8 @@ const css2dRenderer = new CSS2DRenderer({
 css2dRenderer.setSize(window.innerWidth, window.innerHeight);
 
 const gui = new GUI();
+applyVariables(document.documentElement, panelCssVariables(tokens.panel));
+applyVariables(gui.domElement, lilGuiVariables(tokens.panel));
 
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 20);
 camera.position.set(0, 1, 3);
@@ -72,11 +84,18 @@ const paramsSkeleton: Record<string, any> = {
 };
 const guiSkeletons = gui.addFolder('Skeleton');
 
-guiSkeletons.add(paramsSkeleton, 'vrmAnimation', [ 'none', 'smartphone' ]).onChange((value) => {
+const SMARTPHONE_CREDIT: ExtraCredit = {
+  text: 'Motion source: 使いどころに困るモーションセット by へすい/rerofumi',
+  href: 'https://booth.pm/ja/items/5527394',
+};
+const vrmAnimationController = guiSkeletons.add(paramsSkeleton, 'vrmAnimation', [ 'none', 'smartphone' ]).onChange((value) => {
   if (value === 'none') {
     currentVRMAnimation = null;
     playVRMAnimation();
+    credits.setExtra([]);
   } else if (value === 'smartphone') {
+    stopClip();
+    credits.setExtra([SMARTPHONE_CREDIT]);
     handleLoadGLTF(smartphoneVrma);
   }
 });
@@ -200,7 +219,8 @@ function playVRMAnimation() {
   }
 }
 
-async function handleLoadGLTF(url: string) {
+/** Loads a character or a VRM animation; returns true when the file was an animation. */
+async function handleLoadGLTF(url: string): Promise<boolean> {
   const {
     gltf,
     skeletonMapping,
@@ -275,10 +295,100 @@ async function handleLoadGLTF(url: string) {
   }
 
   playVRMAnimation();
+  return vrmAnimations != null;
 }
 
-// load sample GLTF at the beginning
-await handleLoadGLTF(sampleGltf);
+// == samples, credits and embedded clips ==========================================================
+const viewerParams = parseViewerParams(location.search);
+const catalogEntries = catalog as SampleEntry[];
+const listedSamples = listSamples(catalogEntries, { all: viewerParams.samplesAll });
+const credits = new CreditsFooter();
+const picker = new SamplePicker(listedSamples, (entry) => { void loadSampleEntry(entry); });
+const clipRow = document.getElementById('clip-row') as HTMLDivElement;
+const clipSelect = document.getElementById('clip-select') as HTMLSelectElement;
+let currentSummary: FileSummary | null = null;
+let clipMixer: THREE.AnimationMixer | null = null;
+let loadGeneration = 0;
+
+function setSampleParam(id: string | null): void {
+  const url = new URL(location.href);
+  if (id != null) url.searchParams.set('sample', id); else url.searchParams.delete('sample');
+  history.replaceState(null, '', url);
+}
+
+function stopClip(): void {
+  clipMixer?.stopAllAction();
+  if (clipSelect.value !== '') { clipSelect.value = ''; credits.setActiveClips([]); }
+}
+
+// Ordinary clips are a viewer choice: never auto-played, only when picked here.
+function setupClipSelect(): void {
+  clipMixer?.stopAllAction();
+  clipMixer = currentGLTF != null ? new THREE.AnimationMixer(currentGLTF.scene) : null;
+  const other = currentSummary?.animations.other ?? [];
+  clipSelect.replaceChildren(new Option('none (not played)', ''));
+  other.forEach((index, i) => clipSelect.append(new Option(`#${index} ${currentSummary!.animations.otherNames[i] ?? '(unnamed)'}`, String(index))));
+  clipSelect.value = '';
+  clipRow.hidden = other.length === 0;
+}
+
+clipSelect.addEventListener('change', () => {
+  clipMixer?.stopAllAction();
+  const index = clipSelect.value === '' ? null : Number(clipSelect.value);
+  const clip = index != null ? currentGLTF?.animations[index] : undefined;
+  if (clip == null || clipMixer == null) { credits.setActiveClips([]); return; }
+  if (paramsSkeleton.vrmAnimation !== 'none') {
+    paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay();
+    currentVRMAnimation = null; playVRMAnimation(); credits.setExtra([]);
+  }
+  clipMixer.clipAction(clip).play();
+  credits.setActiveClips([clip.name]);
+});
+
+async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: string | null): Promise<boolean> {
+  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+  try {
+    const isAnimation = await handleLoadGLTF(url);
+    if (!isAnimation) {
+      try { currentSummary = summarizeFile(parseGltfJson(bytes), { name, sha256 }); } catch { currentSummary = null; }
+      setupClipSelect();
+    }
+    return isAnimation;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function loadSampleEntry(entry: SampleEntry): Promise<void> {
+  const generation = ++loadGeneration;
+  picker.show(entry, entry.features);
+  picker.setStatus('busy', `Loading ${entry.title}…`);
+  picker.setProgress(0, entry.bytes);
+  try {
+    const loaded = await loadSampleBytes(entry, { bundledUrl: sampleGltf,
+      onProgress: (done, total) => { if (generation === loadGeneration) picker.setProgress(done, total); } });
+    if (generation !== loadGeneration) return;
+    picker.setStatus('busy', 'Building the scene…');
+    await loadCharacterBytes(loaded.bytes, entry.file, loaded.verification.sha256 ?? null);
+    credits.setFile(entry);
+    const where = loaded.origin === 'remote' ? 'pinned testbed URL' : loaded.origin === 'bundled' ? 'bundled' : 'served locally';
+    picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`);
+    setSampleParam(entry.id);
+  } catch (error) {
+    if (generation === loadGeneration) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+for (const entry of listedSamples) {
+  if (entry.availability === 'local-only') {
+    void isSamplePresent(entry.url!, entry.bytes, fetch).then((present) => { if (!present) picker.markMissing(entry.id); });
+  }
+}
+
+// load the requested sample, else the bundled hero, at the beginning
+const requestedSample = listedSamples.find((entry) => entry.id === viewerParams.sample);
+await loadSampleEntry(requestedSample ?? listedSamples[0]);
+if (viewerParams.sample != null && requestedSample == null) picker.setStatus('error', `Unknown sample "${viewerParams.sample}"; loaded the default instead`);
 
 // == camera hint helper ===========================================================================
 const cameraHintHelper = new KHRNodeCameraHintHelper();
@@ -336,6 +446,7 @@ renderer.setAnimationLoop(() => {
   }
 
   currentAnimationMixer?.update(delta);
+  clipMixer?.update(delta);
   currentExpressionManager?.update(delta);
   updateCameraHintHelper();
   const { tags, options } = getVisibilityView();
@@ -356,4 +467,28 @@ renderer.setAnimationLoop(() => {
 });
 
 // == handle dnd ===================================================================================
-handleDragAndDrop((url) => handleLoadGLTF(url));
+handleDragAndDrop(async (_url, file) => {
+  const generation = ++loadGeneration;
+  picker.setStatus('busy', `Loading ${file.name}…`);
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const sha256 = canHash() ? await sha256Hex(bytes) : null;
+    const entry = sha256 != null ? findSampleByHash(catalogEntries, sha256) : undefined;
+    if (await loadCharacterBytes(bytes, file.name, sha256)) {
+      if (paramsSkeleton.vrmAnimation !== 'none') { paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay(); }
+      stopClip();
+      credits.setExtra([{ text: `Motion: ${file.name}, provenance unknown` }]);
+      picker.setStatus('ok', `Ready · ${file.name} applied as a VRM animation`);
+      return;
+    }
+    if (generation !== loadGeneration) return;
+    picker.show(entry ?? null, entry?.features ?? (currentSummary != null ? sampleFeatures(currentSummary) : null), file.name);
+    credits.setFile(entry ?? null, file.name);
+    credits.setExtra([]);
+    setSampleParam(entry?.id ?? null);
+    picker.setStatus('ok', entry != null ? `Ready · ${file.name} matches catalogue entry ${entry.id}`
+      : `Ready · ${file.name} · provenance unknown${sha256 == null ? ' (hash unavailable here)' : ''}`);
+  } catch (error) {
+    picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+});

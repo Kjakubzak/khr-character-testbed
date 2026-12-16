@@ -3,50 +3,72 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>khr-character-testbed: viewer</title>
+    <title>KHR_character viewer</title>
   </head>
   <body>
     <canvas id="canvas" class="fullscreen"></canvas>
     <div id="css2d-element" class="fullscreen"></div>
-    <div id="info">
-      <h1>
-        khr-character-testbed: viewer
-      </h1>
-      <p>
-        This is a tentative viewer for <a href="https://github.com/KhronosGroup/glTF/pull/2512" target="_blank" rel="noopener noreferrer">KHR_character</a>, a proposed extension for glTF.
-        The purpose of this viewer is to test the extension and provide feedback to the proposal. It may not be a fully featured viewer for KHR_character.
-      </p>
-      <p>
-        Drag and drop a glTF file with KHR_character extensions to the canvas to load it. You can also drag and drop a VRM animation file to play it on the character, if the skeletal rig mapping <code>"vrm1_humanoid"</code> is available in the model.
-      </p>
-      <p>
-        Currently supported features:
-      </p>
-      <ul>
-        <li>Basic glTF rendering using Three.js GLTFLoader</li>
-        <li><code>KHR_character_skeleton_mapping</code>: When skeletal rig mapping <code>"vrm1_humanoid"</code> is available, it can play VRM animations.</li>
-        <li><code>KHR_node_visibility_hint</code>: Switch node visibility between first-person and third-person views</li>
-        <li><code>KHR_mesh_primitive_visibility_hint</code>: Switch mesh primitive visibility between first-person and third-person views</li>
-        <li><code>KHR_character_expression</code>: Control character expressions using sliders</li>
-        <li><code>KHR_character_expression_joint</code>: Support joint-based expressions</li>
-        <li><code>KHR_character_expression_morphtarget</code>: Support morph-based expressions</li>
-        <li><code>KHR_character_expression_texture_transform</code>: Support texture UV-based expressions</li>
-        <li><code>KHR_character_expression_suppression</code>: Support expression suppression</li>
-        <li><code>VRMC_character_expression_lookat</code>: When "Look-at" is set to "camera", the character's expression is automatically controlled to follow the camera</li>
-        <li><code>KHR_node_camera_hint</code>: When <code>"role": "first_person"</code> camera hint exists, it can show its position and orientation</li>
-      </ul>
-      <p>
-        You can see the source code of this viewer on GitHub:<br />
-        <a href="https://github.com/0b5vr/khr-character-testbed/tree/main/viewer" target="_blank" rel="noopener noreferrer">https://github.com/0b5vr/khr-character-testbed/tree/main/viewer</a>
-      </p>
-      <p>
-        This repository also provides a converter script from VRM to glTF with KHR_character extensions. You can use it to convert your VRM models to KHR_character and test them in this viewer.<br />
-        <a href="https://github.com/0b5vr/khr-character-testbed/tree/main/converter" target="_blank" rel="noopener noreferrer">https://github.com/0b5vr/khr-character-testbed/tree/main/converter</a>
-      </p>
-      <p>
-        Motion source: <a href="https://booth.pm/ja/items/5527394" target="_blank" rel="noopener noreferrer">使いどころに困るモーションセット by へすい/rerofumi</a>
-      </p>
+    <div id="left-column">
+      <div id="info" class="panel">
+        <header class="panel-header">
+          <h1>KHR_character viewer</h1>
+          <span class="panel-subtitle">three.js testbed</span>
+        </header>
+        <section id="sample-card" aria-label="Sample">
+          <label class="field-label" for="sample-select">Sample</label>
+          <div class="sample-row">
+            <select id="sample-select"></select>
+            <button id="sample-reload" class="icon-button" type="button" title="Reload this sample" aria-label="Reload this sample">&#x21bb;</button>
+          </div>
+          <div id="sample-meta" class="chips"></div>
+          <div id="sample-chips" class="chips feature-chips"></div>
+          <div id="sample-progress" class="progress" hidden><div class="progress-bar"></div></div>
+          <div id="sample-status" class="status" role="status" aria-live="polite"></div>
+          <div id="clip-row" class="clip-row" hidden>
+            <label class="field-label" for="clip-select">Embedded clip</label>
+            <select id="clip-select"><option value="">none (not played)</option></select>
+          </div>
+        </section>
+        <details id="about">
+          <summary>About this viewer</summary>
+          <p>
+            This is a tentative viewer for <a href="https://github.com/KhronosGroup/glTF/pull/2512" target="_blank" rel="noopener noreferrer">KHR_character</a>, a proposed extension for glTF.
+            The purpose of this viewer is to test the extension and provide feedback to the proposal. It may not be a fully featured viewer for KHR_character.
+          </p>
+          <p>
+            Pick a sample above, or drag and drop a glTF file with KHR_character extensions to the canvas to load it. You can also drag and drop a VRM animation file to play it on the character, if the skeletal rig mapping <code>"vrm1_humanoid"</code> is available in the model.
+          </p>
+          <p>
+            Currently supported features:
+          </p>
+          <ul>
+            <li>Basic glTF rendering using Three.js GLTFLoader</li>
+            <li><code>KHR_character_skeleton_mapping</code>: When skeletal rig mapping <code>"vrm1_humanoid"</code> is available, it can play VRM animations.</li>
+            <li><code>KHR_node_visibility_hint</code>: Switch node visibility between first-person and third-person views</li>
+            <li><code>KHR_mesh_primitive_visibility_hint</code>: Switch mesh primitive visibility between first-person and third-person views</li>
+            <li><code>KHR_character_expression</code>: Control character expressions using sliders</li>
+            <li><code>KHR_character_expression_joint</code>: Support joint-based expressions</li>
+            <li><code>KHR_character_expression_morphtarget</code>: Support morph-based expressions</li>
+            <li><code>KHR_character_expression_texture_transform</code>: Support texture UV-based expressions</li>
+            <li><code>KHR_character_expression_suppression</code>: Support expression suppression</li>
+            <li><code>VRMC_character_expression_lookat</code>: When "Look-at" is set to "camera", the character's expression is automatically controlled to follow the camera</li>
+            <li><code>KHR_node_camera_hint</code>: When <code>"role": "first_person"</code> camera hint exists, it can show its position and orientation</li>
+          </ul>
+          <p>
+            You can see the source code of this viewer on GitHub:<br />
+            <a href="https://github.com/0b5vr/khr-character-testbed/tree/main/viewer" target="_blank" rel="noopener noreferrer">https://github.com/0b5vr/khr-character-testbed/tree/main/viewer</a>
+          </p>
+          <p>
+            This repository also provides a converter script from VRM to glTF with KHR_character extensions. You can use it to convert your VRM models to KHR_character and test them in this viewer.<br />
+            <a href="https://github.com/0b5vr/khr-character-testbed/tree/main/converter" target="_blank" rel="noopener noreferrer">https://github.com/0b5vr/khr-character-testbed/tree/main/converter</a>
+          </p>
+          <p>
+            Motion source: <a href="https://booth.pm/ja/items/5527394" target="_blank" rel="noopener noreferrer">使いどころに困るモーションセット by へすい/rerofumi</a>
+          </p>
+        </details>
+      </div>
     </div>
+    <footer id="credits" aria-label="Credits"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

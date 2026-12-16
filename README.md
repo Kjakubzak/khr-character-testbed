@@ -101,6 +101,16 @@ its `SOURCE.json`; refresh them with
 Run `npm run dev` in either directory for its local UI. CI runs these checks on
 branches and pull requests.
 
+### Viewer samples
+
+The viewer's Sample picker lists the bundled example, the small CC0 fixtures committed under
+`viewer/public/samples/cc0/` (pinned in its `SOURCE.json`) and two large CC BY-SA 4.0 characters, `pubchar` and
+`pubchar_arkit`. The large files are not in this repository: the viewer loads them from
+`viewer/public/samples/large/` when present, otherwise from the testbed's pinned public URL, and checks their SHA-256
+either way. `npm run fetch-samples` (in `viewer/`) fills that git-ignored folder from the pinned URL, or from a local
+testbed checkout given as `KHR_TESTBED_DIR`, and writes their attribution beside them. `?sample=<id>` loads a
+sample on start.
+
 ## Quick links
 
 - [Web converter](https://0b5vr.github.io/khr-character-testbed/converter/dist/)
@@ -108,4 +118,6 @@ branches and pull requests.
 
 ## License
 
-[Apache License 2.0](./LICENSE)
+[Apache License 2.0](./LICENSE), except the sample files, which keep their own licences: the bundled VRoid example
+(VRM licence 1.0), the CC0 fixtures in `viewer/public/samples/cc0/` and the conformance fixtures, and the fetched
+CC BY-SA 4.0 samples (see the `ATTRIBUTION.md` that `npm run fetch-samples` writes).
