@@ -50,3 +50,51 @@ test('two instances on one page keep their tab ids apart', async ({ page }) => {
   await expect(page.locator('#panel [role="tab"][aria-selected="true"]')).toHaveText(/File/);
   await expect(page.locator('#second [role="tab"][aria-selected="true"]')).toHaveText(/File/);
 });
+
+test('retarget rings face the camera the host renders with, after setCamera', async ({ page }) => {
+  await page.goto(`${host}?sample=proxy`);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  const result = await page.evaluate(async () => {
+    const { createKHRCharacterDebug } = await import('/src/khr-character/debug/index.ts');
+    const { gltf, scene, THREE } = (window as any).debugHost;
+    const orbit = new THREE.PerspectiveCamera(); orbit.position.set(0, 1, 3); orbit.lookAt(0, 1, 0);
+    const side = new THREE.PerspectiveCamera(); side.position.set(3, 1, 0); side.lookAt(0, 1, 0);
+    const extra = document.createElement('div'); document.body.append(extra);
+    const debug = createKHRCharacterDebug({ container: extra, gltf, scene, camera: orbit, overlays: { retarget: true },
+      retarget: { setId: 'vrm1_humanoid', skipped: [], required: [], label: 'test', restFromTPose: false },
+      retargetActivity: { clip: 'c', sourceBones: ['hips'], tracks: [{ bone: 'hips', track: 'hips.quaternion' }] } });
+    const ring = () => scene.getObjectByName('khrdbg-retarget-rings').children[0];
+    debug.update(0);
+    const first = ring().quaternion.angleTo(orbit.quaternion);
+    debug.setCamera(side);
+    debug.update(0);
+    return { first, second: ring().quaternion.angleTo(side.quaternion) };
+  });
+  expect(result.first).toBeLessThan(1e-6);
+  expect(result.second).toBeLessThan(1e-6);
+});
+
+test('the bindings outline stops at objects that belong to another node', async ({ page }) => {
+  await page.goto(host);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  const counts = await page.evaluate(async () => {
+    const { createKHRCharacterDebug } = await import('/src/khr-character/debug/index.ts');
+    const { gltf, scene, THREE } = (window as any).debugHost;
+    const face = scene.getObjectByName('Face');
+    const outlines = () => {
+      const extra = document.createElement('div'); document.body.append(extra);
+      const debug = createKHRCharacterDebug({ container: extra, gltf, scene, overlays: { bindings: true } });
+      const n = scene.getObjectByName('khrdbg-bindings').children.filter((o: any) => o.isLineSegments).length;
+      debug.dispose();
+      return n;
+    };
+    const before = outlines();
+    const child = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    child.morphTargetInfluences = [0];
+    gltf.parser.associations.set(child, { nodes: 99 });
+    face.add(child);
+    return { before, after: outlines() };
+  });
+  expect(counts.before).toBeGreaterThan(0);
+  expect(counts.after).toBe(counts.before);
+});

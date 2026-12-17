@@ -103,6 +103,7 @@ function lookThroughHint(view: LookThroughView): void {
   }
   hintCamera.updateMatrixWorld(true);
   renderCamera = hintCamera;
+  debug?.setCamera(hintCamera);
   controls.enabled = false;
   canvas.dataset.view = `hint ${view.node}`;
 }
@@ -111,6 +112,7 @@ function backToOrbit(): void {
   renderCamera = camera;
   controls.enabled = true;
   canvas.dataset.view = 'orbit';
+  debug?.setCamera(camera);
   debug?.notifyOrbit();
 }
 const ORBIT_START = { position: new THREE.Vector3(0, 1, 3), target: new THREE.Vector3(0, 1, 0), near: 0.1, far: 20 };

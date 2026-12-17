@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import {
   cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, nearestMappedAncestors, recommendedDefaultView,
-  labelStack, retargetChain, retargetRows, summarizeFile, unmappedSkinJoints,
+  labelStack, labelStackInto, retargetChain, retargetRows, summarizeFile, unmappedSkinJoints,
 } from '../src/khr-character/debug/index.ts';
 import { viewerRetarget } from '../src/viewerDebug.ts';
 
@@ -85,4 +85,11 @@ test('retarget chain: VRMA bone → KHR role → node → track, with skipped an
 
 test('labelStack gives labels that share a point their own row, in order', () => {
   assert.deepEqual(labelStack([[0, 1, 2], [5, 5, 5], [0, 1, 2.0001], [0, 1, 2], null]), [0, 0, 1, 2, 0]);
+});
+
+test('labelStackInto stacks projected 2D points in place and leaves hidden (NaN) ones at row 0', () => {
+  const xy = new Float32Array([0, 0, 0.5, 0.5, 0.01, 0.01, NaN, NaN, 0, 0.02, 9, 9]);
+  const rows: number[] = [];
+  labelStackInto(xy, 5, 0.04, rows);
+  assert.deepEqual(rows, [0, 0, 1, 0, 2]);
 });

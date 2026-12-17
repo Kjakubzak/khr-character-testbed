@@ -15,7 +15,7 @@ import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
 import { camerasPanel } from './panels/camerasPanel.ts';
 import { skeletonPanel } from './panels/skeletonPanel.ts';
-import { bindingsOverlay, cameraFrustaOverlay, fileLabelsOverlay, retargetRingsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import { bindingsOverlay, cameraFrustaOverlay, createLabelStacker, fileLabelsOverlay, retargetRingsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
 import type { RetargetActivity, RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
@@ -78,6 +78,8 @@ export interface KHRCharacterDebug {
   setLayers(cls: DebugClass | null): void;
   showTab(id: string): void;
   setOverlay(name: OverlayName, on: boolean): void;
+  /** The camera the host renders with now (e.g. a hint it looks through); rings and label stacking follow it. */
+  setCamera(camera: THREE.Camera | null): void;
   /** Tell the Skel tab and the retarget rings what the host's retarget plays now (null: nothing). */
   setRetargetActivity(activity: RetargetActivity | null): void;
   /** Point the tools at another file (a new load) without rebuilding the drawer. */
@@ -103,6 +105,9 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     retarget: options.overlays?.retarget ?? options.topics?.includes('skeleton') ?? false,
   };
   let retargetActivity = options.retargetActivity ?? null;
+  let camera = options.camera ?? null;
+  const stackLabels = createLabelStacker();
+  const overlayGroups: THREE.Object3D[] = [];
   let bindingExpression = 0;
   const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
   const skeleton = { set: null as string | null, labels: false };
@@ -153,7 +158,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       tool, gltf: source.gltf ?? null, json, summary, checks: json != null ? fileChecks(json) : [],
       diagnostics: (source.messages ?? []).map((m) => classifyLoadMessage(m, options.messageRules)),
       loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
-      fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
+      fileName: source.fileName ?? null, scene: options.scene ?? null, camera,
       hooks: { onDriverModeChange: options.onDriverModeChange, onLookThrough: options.onLookThrough, onBackToOrbit: options.onBackToOrbit, onFrameHints: options.onFrameHints },
       retarget: options.retarget ?? null, retargetActivity, overlays,
     };
@@ -201,7 +206,9 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     get enabled() { return enabled; },
     update(deltaSeconds = UPDATE_INTERVAL) {
       if (!enabled || hidden) return;
-      for (const overlay of Object.values(overlayObjects)) overlay?.update();
+      overlayGroups.length = 0;
+      for (const overlay of Object.values(overlayObjects)) if (overlay != null) { overlay.update(); overlayGroups.push(overlay.group); }
+      if (camera != null && overlayGroups.length > 0) stackLabels(overlayGroups, camera);
       sinceUpdate += deltaSeconds;
       if (sinceUpdate < UPDATE_INTERVAL) return;
       sinceUpdate = 0;
@@ -215,6 +222,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     },
     setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
     setOverlay: (name, on) => overlays.set(name, on),
+    setCamera(next) { camera = next; ctx.camera = next; },
     setRetargetActivity(activity) {
       retargetActivity = activity;
       ctx.retargetActivity = activity;

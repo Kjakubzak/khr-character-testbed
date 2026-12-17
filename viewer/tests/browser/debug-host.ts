@@ -27,5 +27,5 @@ const debug = createKHRCharacterDebug({
   onDriverModeChange: (mode) => modes.push(mode),
 });
 debug.update(0);
-(window as any).debugHost = { debug, gltf, scene, modes };
+(window as any).debugHost = { debug, gltf, scene, modes, THREE };
 document.getElementById('status')!.textContent = 'Ready';

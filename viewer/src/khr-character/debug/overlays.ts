@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
-import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline, labelStack } from './cameras.ts';
+import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline, labelStackInto } from './cameras.ts';
 import { nearestMappedAncestors, retargetChain, unmappedSkinJoints, type RetargetActivity } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
 import { classifyBindingTarget } from './expressions.ts';
@@ -16,14 +16,40 @@ const ORDER = 10000;
 const LABEL_OVERLAP = 0.04;
 const lineMaterial = (color: string, opacity = 1) => new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity });
 
+const LABEL_CENTER_Y = 1.2;
+const LABEL_ROW = 1.3;
+
 function label(text: string, cls = ''): THREE.Object3D {
   if (text === '') return new THREE.Object3D();
   const element = document.createElement('div');
   element.className = `khrdbg-label ${cls}`.trim();
   element.textContent = text;
   const object = new CSS2DObject(element);
-  object.center.set(0, 1.2);
+  object.center.set(0, LABEL_CENTER_Y);
   return object;
+}
+
+/** Labels from every overlay that land on one screen spot get their own row; call after the overlays update. */
+export function createLabelStacker(): (groups: Iterable<THREE.Object3D>, camera: THREE.Camera) => void {
+  const labels: CSS2DObject[] = [];
+  const rows: number[] = [];
+  const v = new THREE.Vector3();
+  let xy = new Float32Array(64);
+  const collect = (o: THREE.Object3D) => { if (o instanceof CSS2DObject) labels.push(o); };
+  return (groups, camera) => {
+    labels.length = 0;
+    for (const group of groups) { group.updateMatrixWorld(true); group.traverseVisible(collect); }
+    if (xy.length < labels.length * 2) xy = new Float32Array(labels.length * 4);
+    camera.updateMatrixWorld();
+    labels.forEach((o, i) => {
+      o.getWorldPosition(v).project(camera);
+      const visible = v.z >= -1 && v.z <= 1;
+      xy[2 * i] = visible ? v.x : NaN;
+      xy[2 * i + 1] = visible ? v.y : NaN;
+    });
+    labelStackInto(xy, labels.length, LABEL_OVERLAP, rows);
+    labels.forEach((o, i) => { o.center.y = LABEL_CENTER_Y + rows[i] * LABEL_ROW; });
+  };
 }
 
 /** Maps glTF node indices to the objects GLTFLoader made for them. */
@@ -102,7 +128,14 @@ export function bindingsOverlay(ctx: DebugContext, expressionIndex: number): Ove
     if (target?.kind === 'mesh') {
       const node = objects.get(target.node);
       const meshes: THREE.Object3D[] = [];
-      node?.traverse((o) => { if ((o as THREE.Mesh).morphTargetInfluences != null) meshes.push(o); });
+      // A node's primitives are its descendants up to the next object made for another glTF node.
+      const collect = (o: THREE.Object3D) => {
+        const owner = ctx.gltf?.parser.associations.get(o)?.nodes;
+        if (o !== node && owner != null && owner !== target.node) return;
+        if ((o as THREE.Mesh).morphTargetInfluences != null) meshes.push(o);
+        o.children.forEach(collect);
+      };
+      if (node != null) collect(node);
       meshes.forEach((mesh, i) => outline(mesh, i === 0 ? `${tag} morph · node #${target.node}${mesh.name ? ` · ${mesh.name}` : ''}` : ''));
     } else if (target?.kind === 'joint') {
       const node = objects.get(target.node);
@@ -117,7 +150,7 @@ export function bindingsOverlay(ctx: DebugContext, expressionIndex: number): Ove
       materialMeshes(target.material).forEach((mesh, i) => outline(mesh, i === 0 ? `${tag} texture ${target.slot.split('/').pop()} ${target.property} · material #${target.material}` : ''));
     }
   }
-  const box = new THREE.Box3(), corner = new THREE.Vector3(), scale = new THREE.Vector3(), position = new THREE.Vector3(), rotation = new THREE.Quaternion();
+  const box = new THREE.Box3(), scale = new THREE.Vector3(), position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   return {
     group,
     update() {
@@ -125,10 +158,12 @@ export function bindingsOverlay(ctx: DebugContext, expressionIndex: number): Ove
         box.setFromObject(b.object);
         if (box.isEmpty()) continue;
         const array = (b.lines.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
-        BOX_EDGES.forEach((c, i) => {
-          corner.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z);
-          array.set([corner.x, corner.y, corner.z], i * 3);
-        });
+        for (let i = 0; i < BOX_EDGES.length; i++) {
+          const c = BOX_EDGES[i];
+          array[i * 3] = c & 1 ? box.max.x : box.min.x;
+          array[i * 3 + 1] = c & 2 ? box.max.y : box.min.y;
+          array[i * 3 + 2] = c & 4 ? box.max.z : box.min.z;
+        }
         b.lines.geometry.attributes.position.needsUpdate = true;
         b.anchor.position.set(box.max.x, box.max.y, box.max.z);
       }
@@ -157,8 +192,7 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
     outline.setAttribute('position', new THREE.Float32BufferAttribute(frustumOutline(fact?.camera != null ? ctx.json?.cameras?.[fact.camera] : null, FRUSTUM_DEPTH), 3));
     const lines = new THREE.LineSegments(outline, lineMaterial(FILE_COLOUR));
     lines.renderOrder = ORDER;
-    const name = label(`${fact?.displayName ?? hint.role} · ${hint.role}`) as CSS2DObject;
-    frame.add(lines, name);
+    frame.add(lines, label(`${fact?.displayName ?? hint.role} · ${hint.role}`));
     group.add(frame);
     let subject: { line: THREE.LineSegments; marker: THREE.LineSegments } | null = null;
     if (hint.targetNode != null) {
@@ -172,19 +206,10 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
       group.add(dashed, ring);
       subject = { line: dashed, marker: ring };
     }
-    return { hint, frame, subject, name };
+    return { hint, frame, subject };
   });
   const a = new THREE.Vector3(), b = new THREE.Vector3();
-  // Hints along one line of sight land on the same screen spot; stack their labels by projected position.
-  const restack = () => {
-    if (ctx.camera == null) return;
-    const anchored = [
-      ...items.map(({ frame, name }) => ({ name, at: frame.visible ? a.setFromMatrixPosition(frame.matrix).project(ctx.camera!).setZ(0).toArray() : null })),
-      ...items.flatMap(({ frame, subject }) => subject == null ? [] : [{ name: subject.marker.children[0] as CSS2DObject, at: frame.visible ? a.copy(subject.marker.position).project(ctx.camera!).setZ(0).toArray() : null }]),
-    ];
-    const rows = labelStack(anchored.map((l) => l.at), LABEL_OVERLAP);
-    anchored.forEach(({ name }, i) => { name.center.y = 1.2 + rows[i] * 1.3; });
-  };
+  const from = [0, 0, 0], to = [0, 0, 0];
   return {
     group,
     update() {
@@ -197,11 +222,11 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
           hint.targetNode.getWorldPosition(b);
           subject.marker.position.copy(b);
           const position = subject.line.geometry.attributes.position as THREE.BufferAttribute;
-          dashedSegments([a.x, a.y, a.z], [b.x, b.y, b.z], position.array as Float32Array);
+          from[0] = a.x; from[1] = a.y; from[2] = a.z; to[0] = b.x; to[1] = b.y; to[2] = b.z;
+          dashedSegments(from, to, position.array as Float32Array);
           position.needsUpdate = true;
         }
       }
-      restack();
     },
     dispose() { disposeGroup(group); },
   };
@@ -238,10 +263,12 @@ export function skeletonRolesOverlay(ctx: DebugContext, setId: string, labels: b
     group,
     update() {
       for (const m of markers) objects.get(m.node)!.getWorldPosition(m.mesh.position);
-      pairs.forEach(([child, parent], i) => {
-        objects.get(child)!.getWorldPosition(v); position.set([v.x, v.y, v.z], i * 6);
-        objects.get(parent)!.getWorldPosition(v); position.set([v.x, v.y, v.z], i * 6 + 3);
-      });
+      for (let i = 0; i < pairs.length; i++) {
+        objects.get(pairs[i][0])!.getWorldPosition(v);
+        position[i * 6] = v.x; position[i * 6 + 1] = v.y; position[i * 6 + 2] = v.z;
+        objects.get(pairs[i][1])!.getWorldPosition(v);
+        position[i * 6 + 3] = v.x; position[i * 6 + 4] = v.y; position[i * 6 + 5] = v.z;
+      }
       segments.geometry.attributes.position.needsUpdate = true;
     },
     dispose() { dot.dispose(); disposeGroup(group); },

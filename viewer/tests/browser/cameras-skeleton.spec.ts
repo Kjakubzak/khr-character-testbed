@@ -24,6 +24,20 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
   expect(errors).toEqual([]);
 });
 
+test('labels from different overlays at one spot are stacked, not drawn on top of each other', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input').check();
+  const frustum = page.locator('#css2d-element .khrdbg-label', { hasText: 'Portrait · portrait' });
+  const file = page.locator('#css2d-element .khrdbg-label-file', { hasText: 'camera_hint' });
+  await expect(frustum).toHaveCount(1);
+  await expect(file).toHaveCount(1);
+  await expect.poll(async () => {
+    const a = (await frustum.boundingBox())!, b = (await file.boundingBox())!;
+    return a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5 || a.x + a.width <= b.x || b.x + b.width <= a.x;
+  }).toBe(true);
+});
+
 test('the Looking through banner clears when the host returns to orbit or Debug turns off', async ({ page }) => {
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
   await ready(page, 'SC-Body');

@@ -19,7 +19,7 @@ export type { KHRCharacterDebug, KHRCharacterDebugOptions, KHRCharacterDebugSour
 export type { DebugFact, LookThroughView, OverlayName } from './panels/context.ts';
 export { classifyBindingTarget, compositionClass, mappingFanOut, movedComponents, suppressionGraph, suppressionTerms } from './expressions.ts';
 export type { BindingTarget, FanOut, FanOutRow, MappingSet, SuppressedTarget, SuppressionGraph, SuppressionSource, SuppressionTerm } from './expressions.ts';
-export { STANDARD_CAMERA_ROLES, SUBJECT_DASHES, dashedSegments, labelStack, cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, recommendedDefaultView } from './cameras.ts';
+export { STANDARD_CAMERA_ROLES, SUBJECT_DASHES, dashedSegments, labelStack, labelStackInto, cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, recommendedDefaultView } from './cameras.ts';
 export { fileLabelTargets } from './labels.ts';
 export { nearestMappedAncestors, retargetChain, retargetRows, unmappedSkinJoints } from './skeleton.ts';
 export type { RetargetActivity, RetargetChainRow, RetargetPolicy, RetargetRing, RetargetRow } from './skeleton.ts';

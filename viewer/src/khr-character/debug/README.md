@@ -60,7 +60,7 @@ Create it only when the user asks for it; until then nothing is built.
 ## API
 
 `createKHRCharacterDebug(options)` returns `{ element, legendElement, enabled, update(dt), setEnabled(on),
-setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setRetargetActivity(activity | null), setSource(source), notifyOrbit(), dispose() }`. Call `notifyOrbit()` whenever the host returns to its own camera, so a Cam-tab look-through banner clears.
+setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setRetargetActivity(activity | null), setCamera(camera), setSource(source), notifyOrbit(), dispose() }`. Pass the camera you render with to `setCamera` when it changes (rings face it and labels are stacked as seen through it). Call `notifyOrbit()` whenever the host returns to its own camera, so a Cam-tab look-through banner clears.
 
 | Option | Purpose |
 |---|---|
