@@ -38,6 +38,8 @@ export interface OverlayControl {
   skeletonState(): { set: string | null; labels: boolean };
   /** The expression the bindings overlay follows. */
   setExpression(index: number): void;
+  /** A toggle button whose pressed state always matches the overlay, however it is switched. */
+  button(name: OverlayName, text: string, options?: { title?: string; beforeToggle?(): void }): HTMLButtonElement;
 }
 
 export interface LookThroughView {

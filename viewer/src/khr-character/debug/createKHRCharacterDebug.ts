@@ -123,9 +123,18 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     overlayObjects[name] = overlay;
   };
   const rebuildOverlays = () => { for (const name of Object.keys(overlayOn) as OverlayName[]) buildOverlay(name); };
+  const overlayButtons = new Map<OverlayName, Set<HTMLButtonElement>>();
+  const syncButtons = (name: OverlayName) => { for (const b of overlayButtons.get(name) ?? []) b.setAttribute('aria-pressed', String(overlayOn[name])); };
   const overlays: OverlayControl = {
     isOn: (name) => overlayOn[name],
-    set(name, on) { overlayOn[name] = on; buildOverlay(name); options.onOverlayChange?.(name, on); },
+    set(name, on) { overlayOn[name] = on; buildOverlay(name); syncButtons(name); options.onOverlayChange?.(name, on); },
+    button(name, text, extra = {}) {
+      const button = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(overlayOn[name]), title: extra.title }, text) as HTMLButtonElement;
+      button.addEventListener('click', () => { extra.beforeToggle?.(); overlays.set(name, !overlayOn[name]); });
+      if (!overlayButtons.has(name)) overlayButtons.set(name, new Set());
+      overlayButtons.get(name)!.add(button);
+      return button;
+    },
     setSkeleton(next) {
       const changed = (next.set !== undefined && next.set !== skeleton.set) || (next.labels !== undefined && next.labels !== skeleton.labels);
       Object.assign(skeleton, Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)));
@@ -191,6 +200,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   function load(source: KHRCharacterDebugSource): void {
     for (const panel of panels) panel.dispose?.();
     built.clear();
+    overlayButtons.clear();
     ctx = makeContext(source);
     skeleton.set = null;
     bindingExpression = 0;

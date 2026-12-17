@@ -21,8 +21,7 @@ export function camerasPanel(): DebugPanel {
       const hints = (ctx.gltf?.userData.khrNodeCameraHints ?? []) as KHRNodeCameraHint[];
       const runtimeFor = (node: number) => hints.find((hint) => ctx.gltf?.parser.associations.get(hint.node)?.nodes === node);
       const star = recommendedDefaultView(facts);
-      const overlayButton = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('cameras')) }, 'Frusta in the viewport');
-      overlayButton.addEventListener('click', () => { const on = !ctx.overlays.isOn('cameras'); ctx.overlays.set('cameras', on); overlayButton.setAttribute('aria-pressed', String(on)); });
+      const overlayButton = ctx.overlays.button('cameras', 'Frusta in the viewport');
       const frameAll = ctx.hooks.onFrameHints == null || hints.length === 0 ? null
         : h('button', { class: 'khrdbg-button', type: 'button', title: 'The host fits its orbit camera to the model, every hint position and frustum, and every subject point' }, 'Frame all hints');
       frameAll?.addEventListener('click', () => {

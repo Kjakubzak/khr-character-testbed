@@ -36,9 +36,9 @@ export const skeletonPanel = (): DebugPanel => ({
     const objects = nodeObjects(ctx);
     const select = h('select', { class: 'khrdbg-input', 'aria-label': 'Skeleton mapping set' },
       ...sets.map((s) => h('option', { value: s.set, selected: s.set === active }, `${s.set} · ${s.roles.length} roles`)));
-    const overlay = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('skeleton')) }, 'Roles in the viewport');
+    const overlay = ctx.overlays.button('skeleton', 'Roles in the viewport');
     const labels = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(state.labels) }, 'Role labels');
-    const rings = ctx.retarget == null ? null : h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('retarget')) }, 'Retarget rings');
+    const rings = ctx.retarget == null ? null : ctx.overlays.button('retarget', 'Retarget rings');
     const content = h('div', {});
     const render = () => {
       const set = sets.find((s) => s.set === active)!;
@@ -71,13 +71,11 @@ export const skeletonPanel = (): DebugPanel => ({
           h('div', { class: 'khrdbg-chips' }, ...loose.map((n) => mono(`#${n} ${ctx.json?.nodes?.[n]?.name ?? ''}`)))));
     };
     select.addEventListener('change', () => { active = select.value; ctx.overlays.setSkeleton({ set: active }); render(); });
-    overlay.addEventListener('click', () => { const on = !ctx.overlays.isOn('skeleton'); ctx.overlays.set('skeleton', on); overlay.setAttribute('aria-pressed', String(on)); });
-    rings?.addEventListener('click', () => { const on = !ctx.overlays.isOn('retarget'); ctx.overlays.set('retarget', on); rings.setAttribute('aria-pressed', String(on)); });
     labels.addEventListener('click', () => {
       const on = labels.getAttribute('aria-pressed') !== 'true';
       labels.setAttribute('aria-pressed', String(on));
       ctx.overlays.setSkeleton({ labels: on, set: active });
-      if (on && !ctx.overlays.isOn('skeleton')) { ctx.overlays.set('skeleton', true); overlay.setAttribute('aria-pressed', 'true'); }
+      if (on && !ctx.overlays.isOn('skeleton')) ctx.overlays.set('skeleton', true);
     });
     ctx.overlays.setSkeleton({ set: active });
     render();

@@ -37,8 +37,10 @@ export function expressionsPanel(): DebugPanel {
 
       // == pane 1: driver table ==
       const search = h('input', { class: 'khrdbg-input', type: 'search', placeholder: 'Filter by name or index', 'aria-label': 'Filter expressions' });
-      const bindingsButton = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('bindings')), title: 'Outline the meshes, joints and textured meshes the selected expression moves (THREE.JS objects)' }, 'Bindings in the viewport');
-      bindingsButton.addEventListener('click', () => { const on = !ctx.overlays.isOn('bindings'); ctx.overlays.setExpression(selected); ctx.overlays.set('bindings', on); bindingsButton.setAttribute('aria-pressed', String(on)); });
+      const bindingsButton = ctx.overlays.button('bindings', 'Bindings in the viewport', {
+        title: 'Outline the meshes, joints and textured meshes the selected expression moves (THREE.JS objects)',
+        beforeToggle: () => ctx.overlays.setExpression(selected),
+      });
       const nonZero = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': 'false' }, 'non-zero only');
       const rows = items.map((entry) => {
         const u = h('span', { class: 'khrdbg-bar-u' }), v = h('span', { class: 'khrdbg-bar-v' });

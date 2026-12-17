@@ -38,6 +38,21 @@ test('labels from different overlays at one spot are stacked, not drawn on top o
   }).toBe(true);
 });
 
+test('overlay buttons in the inspector follow the host toggles', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  const inspector = page.locator('.khrdbg-inspector');
+  const frusta = inspector.getByRole('button', { name: 'Frusta in the viewport' });
+  await expect(frusta).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'Camera frusta' }).locator('input').uncheck();
+  await expect(frusta).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input').check();
+  await inspector.locator('[role="tab"]', { hasText: 'File' }).click();
+  await expect(inspector.getByRole('button', { name: 'File labels in the viewport' })).toHaveAttribute('aria-pressed', 'true');
+  await inspector.getByRole('button', { name: 'File labels in the viewport' }).click();
+  await expect(page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input')).not.toBeChecked();
+});
+
 test('the Looking through banner clears when the host returns to orbit or Debug turns off', async ({ page }) => {
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
   await ready(page, 'SC-Body');
