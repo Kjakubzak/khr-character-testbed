@@ -55,6 +55,8 @@ export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
   /** Render through a camera hint; without it the Cam tab offers no look-through. */
   onLookThrough?: DebugHooks['onLookThrough'];
   onBackToOrbit?: DebugHooks['onBackToOrbit'];
+  /** Without it the Cam tab offers no Frame all hints. */
+  onFrameHints?: DebugHooks['onFrameHints'];
   /** The host's retarget adapter, so the Skel tab can say which roles it uses or skips. */
   retarget?: RetargetPolicy & { restFromTPose: boolean };
   /** What that adapter plays now; later changes go through setRetargetActivity. */
@@ -150,7 +152,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       diagnostics: (source.messages ?? []).map((m) => classifyLoadMessage(m, options.messageRules)),
       loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
       fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
-      hooks: { onDriverModeChange: options.onDriverModeChange, onLookThrough: options.onLookThrough, onBackToOrbit: options.onBackToOrbit },
+      hooks: { onDriverModeChange: options.onDriverModeChange, onLookThrough: options.onLookThrough, onBackToOrbit: options.onBackToOrbit, onFrameHints: options.onFrameHints },
       retarget: options.retarget ?? null, retargetActivity, overlays,
     };
   }

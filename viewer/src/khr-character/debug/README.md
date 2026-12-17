@@ -75,6 +75,7 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), set
 | `facts` | Runtime facts (device limits) shown as `THREE.JS` rows |
 | `topics` | Tabs and overlays to open first (`policy`, `file`, `diagnostics`, `expressions`, `skeleton`, `cameras`) |
 | `onLookThrough`, `onBackToOrbit` | Let the Cam tab render through a hint; the host decides fitting, near/far and orbit |
+| `onFrameHints` | Called with world points (each hint, its frustum outline and subject point) when the user asks to frame all hints; the host fits its own camera |
 | `retarget` | The host's retarget adapter `{ setId, skipped, required, label, restFromTPose }` for the Skel tab |
 | `retargetActivity` | What the adapter plays now, `{ clip, sourceBones, tracks: [{ bone, track }] }`; later changes go through `setRetargetActivity` |
 | `overlays` | `{ cameras, skeleton, fileLabels, bindings, retarget }` overlays to start with (`topics` turns on a tab's own) |

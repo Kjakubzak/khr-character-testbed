@@ -509,6 +509,7 @@ function setDebugMode(enabled: boolean): void {
       onDriverModeChange: (mode) => setNativeSlidersEnabled(mode === 'direct'),
       onLookThrough: lookThroughHint,
       onBackToOrbit: backToOrbit,
+      onFrameHints: (points) => frameSubject(points),
       retarget: { ...viewerRetarget, restFromTPose: true }, retargetActivity,
       onOverlayChange: (name, on) => { paramsDebugOverlays[name] = on; for (const c of guiDebug?.controllers ?? []) c.updateDisplay(); },
     });

@@ -59,6 +59,8 @@ export interface DebugHooks {
   /** Render through a camera hint (the host decides fitting, near/far and orbit). */
   onLookThrough?(view: LookThroughView): void;
   onBackToOrbit?(): void;
+  /** Fit the host's own camera so these world points (every hint and its subject point) are in view. */
+  onFrameHints?(points: THREE.Vector3[]): void;
 }
 
 export interface DebugPanel {

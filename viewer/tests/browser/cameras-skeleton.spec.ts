@@ -24,6 +24,21 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
   expect(errors).toEqual([]);
 });
 
+test('Frame all hints fits the orbit camera to the model and every hint', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  const hintOnScreen = () => page.evaluate(() => {
+    const { scene, camera, THREE } = (window as any).khrViewer;
+    const p = scene.getObjectByName('PortraitCamera').getWorldPosition(new THREE.Vector3()).project(camera);
+    return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1;
+  });
+  await page.evaluate(() => { const { camera } = (window as any).khrViewer; camera.position.set(0, -5, 0.5); camera.lookAt(0, -10, 0); camera.updateMatrixWorld(); });
+  expect(await hintOnScreen()).toBe(false);
+  await page.locator('.khrdbg-inspector').getByRole('button', { name: 'Frame all hints' }).click();
+  await expect.poll(hintOnScreen).toBe(true);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'orbit');
+});
+
 test('Cam tab lists hints whose pose is undefined (zero scale) and offers no look-through for them', async ({ page }) => {
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
   await ready(page, 'SC-Body');
@@ -85,4 +100,11 @@ test('opt-in: pubchar shows three hints, the orthographic binding and the defaul
   await expect(inspector.locator('.khrdbg-hint')).toHaveCount(3);
   await expect(inspector).toContainText('OrthographicCamera');
   await expect(inspector).toContainText('★ recommended default view');
+  await inspector.getByRole('button', { name: 'Frame all hints' }).click();
+  const labels = page.locator('#css2d-element .khrdbg-label');
+  await expect(labels).toHaveCount(4);
+  await expect.poll(() => labels.evaluateAll((nodes) => nodes.every((node) => {
+    const r = node.getBoundingClientRect();
+    return getComputedStyle(node).display !== 'none' && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  }))).toBe(true);
 });

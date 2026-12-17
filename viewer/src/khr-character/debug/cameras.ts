@@ -34,6 +34,9 @@ export function describeProjection(gltf: Record<string, any>, index: number | nu
   return `orthographic, xmag ${num(o.xmag)}, ymag ${num(o.ymag)}, znear ${num(o.znear)}, zfar ${num(o.zfar)}`;
 }
 
+/** How far in front of a hint the frusta overlay draws its outline. */
+export const FRUSTUM_DEPTH = 0.25;
+
 export const SUBJECT_DASHES = 24;
 
 /** Writes SUBJECT_DASHES dash segments from a to b into `out` (length SUBJECT_DASHES·6) and returns it. */

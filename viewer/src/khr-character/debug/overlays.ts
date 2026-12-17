@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
-import { SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
+import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
 import { nearestMappedAncestors, retargetChain, unmappedSkinJoints, type RetargetActivity } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
 import { classifyBindingTarget } from './expressions.ts';
@@ -152,7 +152,7 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
     const frame = new THREE.Group();
     frame.matrixAutoUpdate = false;
     const outline = new THREE.BufferGeometry();
-    outline.setAttribute('position', new THREE.Float32BufferAttribute(frustumOutline(fact?.camera != null ? ctx.json?.cameras?.[fact.camera] : null, 0.25), 3));
+    outline.setAttribute('position', new THREE.Float32BufferAttribute(frustumOutline(fact?.camera != null ? ctx.json?.cameras?.[fact.camera] : null, FRUSTUM_DEPTH), 3));
     const lines = new THREE.LineSegments(outline, lineMaterial(FILE_COLOUR));
     lines.renderOrder = ORDER;
     frame.add(lines, label(`${fact?.displayName ?? hint.role} · ${hint.role}`));

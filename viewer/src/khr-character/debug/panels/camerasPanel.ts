@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../../camera-hint/KHRNodeCameraHint.ts';
-import { cameraHintAudit, describeProjection, isStandardCameraRole, recommendedDefaultView } from '../cameras.ts';
+import { FRUSTUM_DEPTH, cameraHintAudit, describeProjection, isStandardCameraRole, recommendedDefaultView } from '../cameras.ts';
 import { badge, h, item, mono, muted, ref, section } from '../ui/dom.ts';
 import type { DebugContext, DebugPanel } from './context.ts';
 
@@ -20,6 +20,18 @@ export function camerasPanel(): DebugPanel {
       const star = recommendedDefaultView(facts);
       const overlayButton = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('cameras')) }, 'Frusta in the viewport');
       overlayButton.addEventListener('click', () => { const on = !ctx.overlays.isOn('cameras'); ctx.overlays.set('cameras', on); overlayButton.setAttribute('aria-pressed', String(on)); });
+      const frameAll = ctx.hooks.onFrameHints == null || hints.length === 0 ? null
+        : h('button', { class: 'khrdbg-button', type: 'button', title: 'The host fits its orbit camera to the model, every hint position and frustum, and every subject point' }, 'Frame all hints');
+      frameAll?.addEventListener('click', () => {
+        const points: THREE.Vector3[] = [];
+        for (const hint of hints) {
+          const frame = getInitialCameraFrame(hint);
+          if (frame != null) points.push(new THREE.Vector3().setFromMatrixPosition(frame), new THREE.Vector3(0, 0, -FRUSTUM_DEPTH).applyMatrix4(frame));
+          if (hint.targetNode != null) points.push(hint.targetNode.getWorldPosition(new THREE.Vector3()));
+        }
+        looking = null; banner.hidden = true;
+        ctx.hooks.onFrameHints!(points);
+      });
       const banner = h('div', { class: 'khrdbg-banner', 'data-khrdbg-class': 'policy', hidden: looking == null });
       const back = h('button', { class: 'khrdbg-button', type: 'button' }, 'Back to orbit');
       back.addEventListener('click', () => { looking = null; banner.hidden = true; ctx.hooks.onBackToOrbit?.(); });
@@ -75,7 +87,7 @@ export function camerasPanel(): DebugPanel {
       refresh();
       return h('div', {},
         section('Camera hints', 'What this is: every camera hint, named label > node.name > role (CAM:119). The frame is the hint node\'s initial pose with scale removed; what a host does with it is its own choice.',
-          h('div', { class: 'khrdbg-toolbar' }, overlayButton, muted('blue: file projection at the initial frame')), banner, zeroScale,
+          h('div', { class: 'khrdbg-toolbar' }, overlayButton, frameAll, muted('blue: file projection at the initial frame')), banner, zeroScale,
           ...(rows.length ? rows : [muted('No KHR_node_camera_hint in this file.')])),
         rows.length ? h('div', { class: 'khrdbg-item-refs' }, ref('−Z forward, +Y up (CAM:48-50)'), ref('zero scale: pose undefined, hint still valid (CAM:52)')) : null);
     },
