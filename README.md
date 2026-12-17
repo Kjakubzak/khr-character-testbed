@@ -101,6 +101,22 @@ its `SOURCE.json`; refresh them with
 Run `npm run dev` in either directory for its local UI. CI runs these checks on
 branches and pull requests.
 
+### Viewer samples
+
+The viewer's Sample picker lists the bundled example, the small fixtures committed under `viewer/public/samples/cc0/`
+and two large CC BY-SA 4.0 characters, `pubchar` and `pubchar_arkit`. The committed fixtures are CC0 except
+`proxy.glb`, whose mesh and rig are CC0 but whose embedded `Neutral_ID` clip is from the 100STYLE dataset (CC BY 4.0);
+`SOURCE.json` there pins each file's testbed commit, path, licence and SHA-256.
+
+The large files are not in this repository. The viewer loads them from `viewer/public/samples/large/` when present,
+otherwise from the testbed's pinned Git LFS URL, and checks their SHA-256 either way. A remote download happens only
+when someone picks the sample or names it in `?sample=<id>`; the picker marks such rows "downloads … from the
+testbed's Git LFS", which draws on that repository's LFS bandwidth. `npm run fetch-samples` (in `viewer/`) fills the
+git-ignored folder from the pinned URL, or from a local testbed checkout given as `KHR_TESTBED_DIR`, and writes their
+attribution beside them. **A public deploy should run `npm run fetch-samples` before `npm run build`** so the large
+files are served from the same origin. The goblin (`?samples=all`) is copied only from `KHR_TESTBED_DIR` into
+`viewer/samples-local/`, which the dev server serves and builds never include.
+
 ## Quick links
 
 - [Web converter](https://0b5vr.github.io/khr-character-testbed/converter/dist/)
@@ -108,4 +124,7 @@ branches and pull requests.
 
 ## License
 
-[Apache License 2.0](./LICENSE)
+[Apache License 2.0](./LICENSE), except the sample files, which keep their own licences: the bundled VRoid example
+(VRM licence 1.0), the fixtures in `viewer/public/samples/cc0/` (per-file licences in its `SOURCE.json`), the
+conformance fixtures, and the fetched CC BY-SA 4.0 samples (see the `ATTRIBUTION.md` that `npm run fetch-samples`
+writes).
