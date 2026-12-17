@@ -113,7 +113,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   };
   let ctx: DebugContext;
   let active = panels.find((p) => options.topics?.includes(p.id))?.id ?? panels[0].id;
-  let enabled = true, hidden = false, sinceUpdate = UPDATE_INTERVAL;
+  let enabled = true, hidden = false, disposed = false, sinceUpdate = UPDATE_INTERVAL;
   const built = new Map<string, HTMLElement>();
 
   const legend = buildLegend(tool, options.legendHint, (cls) => api.setLayers(cls));
@@ -188,7 +188,12 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       sinceUpdate = 0;
       panels.find((p) => p.id === active)?.update?.(ctx);
     },
-    setEnabled(value) { enabled = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
+    setEnabled(value) {
+      enabled = value;
+      if (!enabled) for (const panel of panels) panel.release?.();
+      element.hidden = legend.element.hidden = !enabled || hidden;
+      rebuildOverlays();
+    },
     setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
     setOverlay: (name, on) => overlays.set(name, on),
     setLayers(cls) {
@@ -206,6 +211,8 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     },
     setSource: load,
     dispose() {
+      if (disposed) return;
+      disposed = true;
       for (const panel of panels) panel.dispose?.();
       overlayObjects.cameras?.dispose();
       overlayObjects.skeleton?.dispose();

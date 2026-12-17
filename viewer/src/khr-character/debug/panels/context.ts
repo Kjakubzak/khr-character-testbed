@@ -64,5 +64,7 @@ export interface DebugPanel {
   build(ctx: DebugContext): HTMLElement;
   /** Called at most 10 times a second while the panel is shown. */
   update?(ctx: DebugContext): void;
+  /** Give back anything the panel took over from the host (Debug off, a new file, dispose). */
+  release?(): void;
   dispose?(): void;
 }

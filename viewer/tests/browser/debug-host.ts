@@ -20,10 +20,12 @@ const gltf = await loader.loadAsync(`/samples/cc0/${sample}.glb`);
 const scene = new THREE.Scene();
 scene.add(gltf.scene);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+const modes: string[] = [];
 const debug = createKHRCharacterDebug({
   container: document.getElementById('panel')!, legendContainer: document.getElementById('legend')!,
   gltf, scene, camera, fileName: `${sample}.glb`, topics: ['file'],
+  onDriverModeChange: (mode) => modes.push(mode),
 });
 debug.update(0);
-(window as any).debugHost = { debug, gltf, scene };
+(window as any).debugHost = { debug, gltf, scene, modes };
 document.getElementById('status')!.textContent = 'Ready';

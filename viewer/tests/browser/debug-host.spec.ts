@@ -22,3 +22,14 @@ test('the debug module mounts in a bare three.js page without the viewer', async
   await expect(page.locator('#khrdbg-style')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('disposing the module while it drives a mapping set hands the drivers back to the host', async ({ page }) => {
+  await page.goto(host);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  await page.locator('#panel [role="tab"]', { hasText: 'Expr' }).click();
+  await page.locator('#panel input[aria-label="input Smile"]').fill('1');
+  expect(await page.evaluate(() => (window as any).debugHost.modes)).toEqual(['mapped']);
+  await page.evaluate(() => { const { debug } = (window as any).debugHost; debug.dispose(); debug.dispose(); });
+  expect(await page.evaluate(() => (window as any).debugHost.modes)).toEqual(['mapped', 'direct']);
+  await expect(page.locator('.khrdbg-root')).toHaveCount(0);
+});

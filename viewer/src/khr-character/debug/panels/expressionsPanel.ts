@@ -17,6 +17,7 @@ const f2 = (x: number) => x.toFixed(2);
 /** T-D3: entry → u (host input) → suppression → v, the mapping fan-out and one expression in detail. */
 export function expressionsPanel(): DebugPanel {
   let refresh: (() => void) | null = null;
+  let releaseDrivers: (() => void) | null = null;
   return {
     id: 'expressions',
     label: 'Expr',
@@ -123,7 +124,9 @@ export function expressionsPanel(): DebugPanel {
         banner.hidden = mode !== 'mapped';
         ctx.hooks.onDriverModeChange?.(mode, mode === 'mapped' ? activeSet : undefined);
       };
-      direct.addEventListener('click', () => { for (const k of Object.keys(inputs)) delete inputs[k]; renderFan(); setMode('direct'); });
+      // Hands the drivers back: the host restores its own slider values when told 'direct'.
+      releaseDrivers = () => { for (const k of Object.keys(inputs)) delete inputs[k]; renderFan(); setMode('direct'); };
+      direct.addEventListener('click', () => releaseDrivers?.());
       const renderFan = () => {
         const set = sets.find((s) => s.set === activeSet);
         if (set == null) return;
@@ -148,7 +151,7 @@ export function expressionsPanel(): DebugPanel {
       };
       if (sets.length) {
         const select = h('select', { class: 'khrdbg-input', 'aria-label': 'Mapping set' }, ...sets.map((s) => h('option', { value: s.set }, s.set)));
-        select.addEventListener('change', () => { activeSet = select.value; for (const k of Object.keys(inputs)) delete inputs[k]; renderFan(); });
+        select.addEventListener('change', () => { releaseDrivers?.(); activeSet = select.value; renderFan(); });
         mappingPane = section('Mapping', 'What this is: each mapping key fanned out to native entries; mappedNative = clamp(Σ c·w) (MP:75-91). Which set and which input values is this viewer\'s choice.',
           h('div', { class: 'khrdbg-toolbar' }, badge('policy', t), muted('set'), select), banner, fanBody);
         renderFan();
@@ -217,6 +220,7 @@ export function expressionsPanel(): DebugPanel {
       return h('div', {}, driverPane, suppressionPane, mappingPane, detailPane);
     },
     update() { refresh?.(); },
-    dispose() { refresh = null; },
+    release() { releaseDrivers?.(); },
+    dispose() { releaseDrivers?.(); releaseDrivers = null; refresh = null; },
   };
 }

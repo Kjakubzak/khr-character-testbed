@@ -470,7 +470,10 @@ function setDebugMode(enabled: boolean): void {
   }
   debug?.setEnabled(enabled);
   guiDebug?.show(enabled);
-  if (!enabled) backToOrbit();
+  if (!enabled) {
+    setNativeSlidersEnabled(true);
+    backToOrbit();
+  }
   document.body.classList.toggle('debug-on', enabled && !debugHidden);
 }
 

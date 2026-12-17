@@ -24,3 +24,19 @@ test('Expr tab: mapping drives u, suppression gives v, native sliders step aside
   await expect(inspector.locator('tr[data-index="7"]')).toContainText('0.00');
   expect(errors).toEqual([]);
 });
+
+test('turning Debug off while a mapping set drives the expressions hands control back to the sliders', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus&debug=expressions`);
+  await expect(page.locator('#sample-card[data-state="ready"][data-sample="SC-FacePlus"]')).toHaveCount(1, { timeout: 90_000 });
+  const inspector = page.locator('.khrdbg-inspector');
+  await inspector.locator('input[aria-label="input Smile"]').fill('1');
+  await expect(page.locator('.lil-gui .controller.disabled')).toHaveCount(9);
+  await page.locator('canvas').click({ position: { x: 600, y: 400 } });
+  await page.keyboard.press('d');
+  await expect(inspector).toBeHidden();
+  await expect(page.locator('.lil-gui .controller.disabled')).toHaveCount(0);
+  await page.keyboard.press('d');
+  await expect(inspector.locator('tr[data-index="7"]')).toContainText('0.00');
+  await expect(inspector.locator('tr[data-index="6"]')).toContainText('0.00');
+  await expect(inspector.getByText('Mapped inputs replace the direct native sliders')).toBeHidden();
+});
