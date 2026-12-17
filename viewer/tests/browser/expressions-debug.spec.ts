@@ -54,3 +54,19 @@ test('Bindings in the viewport highlight what the selected expression moves', as
   await expect(labels.filter({ hasText: '[0]' })).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('khrdbg-bindings') != null)).toBe(true);
 });
+
+test('a suppressed driver shows u → v on one line with its bar', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus&debug=expressions`);
+  await expect(page.locator('#sample-card[data-state="ready"][data-sample="SC-FacePlus"]')).toHaveCount(1, { timeout: 90_000 });
+  const inputs = page.locator('.lil-gui .title', { hasText: 'Expressions' }).locator('..').locator('.controller.number input');
+  for (let i = 0; i < await inputs.count(); i++) { await inputs.nth(i).fill('1'); await inputs.nth(i).press('Enter'); }
+  // Long expression names, as in pubchar, leave the bar column narrow.
+  await page.addStyleTag({ content: '.khrdbg-name { min-width: 200px; }' });
+  const arrows = page.locator('.khrdbg-inspector .khrdbg-bar-num', { hasText: '→' });
+  await expect(arrows.first()).toBeVisible();
+  const offLine = await arrows.evaluateAll((nodes) => nodes.filter((node) => {
+    const bar = node.previousElementSibling!.getBoundingClientRect(), num = node.getBoundingClientRect();
+    return num.top >= bar.bottom || num.left < bar.right;
+  }).length);
+  expect(offLine).toBe(0);
+});

@@ -49,7 +49,7 @@ export function expressionsPanel(): DebugPanel {
           h('td', {}, mono(entry.index)), h('td', { class: 'khrdbg-name' }, entry.name ?? '—'),
           h('td', {}, h('span', { class: 'khrdbg-kinds' }, ...entry.kinds.map((k) => h('span', { class: 'khrdbg-kind', title: `KHR_character_expression_${k}` }, k === 'morphtarget' ? 'M' : k === 'joint' ? 'J' : 'T')))),
           h('td', { class: 'khrdbg-num khrdbg-spec' }, entry.specCalc.T != null ? f2(entry.specCalc.T) : '—'),
-          h('td', {}, h('div', { class: 'khrdbg-bar' }, u, v), value));
+          h('td', { class: 'khrdbg-uv' }, h('div', { class: 'khrdbg-bar' }, u, v), value));
         const pick = () => { selected = entry.index; ctx.overlays.setExpression(selected); renderDetail(); highlight(); };
         row.addEventListener('click', pick);
         row.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); } });

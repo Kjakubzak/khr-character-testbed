@@ -147,6 +147,7 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-bar-u { position: absolute; inset: 0 auto 0 0; width: 0; border: 1.5px solid var(--khrdbg-policy-fill); border-radius: 3px; }
 .khrdbg-bar-v { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; background: var(--khrdbg-specCalc-text); border-radius: 2px; }
 .khrdbg-bar-num { display: inline-block; min-width: 34px; margin-left: 6px; font: 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-muted); }
+.khrdbg-uv { white-space: nowrap; }
 .khrdbg-bar-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 6px; font-size: 11px; }
 .khrdbg-bar-key { display: inline-flex; align-items: center; gap: 5px; color: var(--khrdbg-text2); }
 .khrdbg-bar-key i { display: inline-block; width: 16px; height: 8px; border-radius: 2px; }
