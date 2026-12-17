@@ -335,6 +335,27 @@ option:disabled {
 }
 
 /* == credits footer: bottom-left, at most two lines, always visible ================================ */
+#frame-subject {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--khr-border);
+  border-radius: var(--khr-radius);
+  background: var(--khr-bg);
+  color: var(--khr-text-secondary);
+  box-shadow: var(--khr-shadow);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+#frame-subject:hover {
+  color: var(--khr-text);
+  border-color: #4a5262;
+}
+
 #credits {
   position: fixed;
   left: 12px;

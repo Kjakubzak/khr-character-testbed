@@ -40,6 +40,7 @@ import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
 import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
 import { debugKeyAction, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
+import { fitOrbit } from './viewerFraming';
 
 // == basic Three.js stuff =========================================================================
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -111,8 +112,43 @@ function backToOrbit(): void {
   controls.enabled = true;
   canvas.dataset.view = 'orbit';
 }
-controls.target.set(0, 1, 0);
+const ORBIT_START = { position: new THREE.Vector3(0, 1, 3), target: new THREE.Vector3(0, 1, 0), near: 0.1, far: 20 };
+controls.target.copy(ORBIT_START.target);
 controls.update();
+
+function applyOrbit(position: THREE.Vector3, target: THREE.Vector3, near: number, far: number): void {
+  backToOrbit();
+  camera.position.copy(position);
+  controls.target.copy(target);
+  camera.near = near; camera.far = far;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+/** The model's bounds, or its node positions when it has no geometry; extra points widen them. */
+function subjectBox(extra: THREE.Vector3[] = []): THREE.Box3 {
+  const box = new THREE.Box3();
+  if (currentGLTF == null) return box.setFromPoints(extra);
+  currentGLTF.scene.updateMatrixWorld(true);
+  box.setFromObject(currentGLTF.scene);
+  if (box.isEmpty()) currentGLTF.scene.traverse((o) => box.expandByPoint(o.getWorldPosition(new THREE.Vector3())));
+  for (const point of extra) box.expandByPoint(point);
+  return box;
+}
+
+// Fitting is this viewer's choice; the bundled example keeps the authored start so its first frame never changes.
+function frameSubject(extra: THREE.Vector3[] = []): void {
+  const box = subjectBox(extra);
+  const direction = camera.position.clone().sub(controls.target);
+  if (direction.lengthSq() === 0) direction.set(0, 0, 1);
+  const fit = fitOrbit({ min: box.min.toArray(), max: box.max.toArray() }, direction.toArray(), camera.fov, camera.aspect, ORBIT_START);
+  if (fit != null) applyOrbit(new THREE.Vector3(...fit.position), new THREE.Vector3(...fit.target), fit.near, fit.far);
+}
+
+function resetOrbit(): void {
+  applyOrbit(ORBIT_START.position, ORBIT_START.target, ORBIT_START.near, ORBIT_START.far);
+}
+(document.getElementById('frame-subject') as HTMLButtonElement).addEventListener('click', () => frameSubject());
 
 const scene = new THREE.Scene();
 
@@ -517,6 +553,7 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
     picker.setStatus('busy', 'Building the scene…');
     if (await loadCharacterBytes(loaded.bytes, entry.file, loaded.verification.sha256 ?? null, load.isCurrent) === 'stale') return;
     credits.setFile(entry);
+    if (loaded.origin === 'bundled') resetOrbit(); else frameSubject();
     if (entry.features == null && currentSummary != null) picker.show(entry, sampleFeatures(currentSummary));
     const where = loaded.origin === 'remote' ? 'pinned testbed URL' : loaded.origin === 'bundled' ? 'bundled' : 'served locally';
     picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`, entry.id);
@@ -577,7 +614,7 @@ function updateSkeletonMappingHelperVisibility() {
 
 // == animation loop ===============================================================================
 // Read-only handle for tests and the browser console.
-const viewerHandle = { scene, frames: 0 };
+const viewerHandle = { scene, camera, THREE, frames: 0 };
 (window as any).khrViewer = viewerHandle;
 
 const timer = new THREE.Timer();
@@ -637,6 +674,7 @@ handleDragAndDrop(async (_url, file) => {
       return;
     }
     picker.show(entry ?? null, entry?.features ?? (currentSummary != null ? sampleFeatures(currentSummary) : null), file.name);
+    frameSubject();
     credits.setFile(entry ?? null, file.name);
     credits.setExtra([]);
     setSampleParam(entry?.id ?? null);

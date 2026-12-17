@@ -91,3 +91,27 @@ test('a conformance fixture loads from the picker with its credit', async ({ pag
   await expect(page.locator('#credits')).toContainText('Conformance fixture (CC0)');
   await expect(page.locator('#sample-chips')).toContainText('expression');
 });
+
+// Fraction of the viewport the subject's projected bounds cover, or null when any corner is off-screen.
+const projectedSubject = (page: Page) => page.evaluate(() => {
+  const { scene, camera, THREE } = (window as any).khrViewer;
+  const root = scene.children.find((o: any) => o.userData.khrViewerFile != null);
+  const box = new THREE.Box3().setFromObject(root);
+  let minX = 1, minY = 1, maxX = -1, maxY = -1;
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+    if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return null;
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  return Math.max(maxX - minX, maxY - minY) / 2;
+});
+
+test('samples other than the bundled example open framed; Frame subject refits after orbiting away', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus`);
+  await ready(page, 'SC-FacePlus');
+  await expect.poll(() => projectedSubject(page)).toBeGreaterThan(0.4);
+  await page.evaluate(() => { const { camera } = (window as any).khrViewer; camera.position.multiplyScalar(0.05); camera.updateMatrixWorld(); });
+  expect(await projectedSubject(page)).toBeNull();
+  await page.locator('#frame-subject').click();
+  await expect.poll(() => projectedSubject(page)).toBeGreaterThan(0.4);
+});
