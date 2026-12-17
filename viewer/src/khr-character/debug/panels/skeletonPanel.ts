@@ -46,6 +46,7 @@ export const skeletonPanel = (): DebugPanel => ({
       const loose = ctx.json ? unmappedSkinJoints(ctx.json, mapped) : [];
       const retarget = ctx.retarget ? retargetRows(set.set, set.roles, ctx.retarget) : null;
       const tPose = ctx.summary?.referencePoses.items.find((p) => p.poseType === 't_pose');
+      const sameNames = set.roles.every((r) => r.node != null && objects.get(r.node)?.name === r.nodeName);
       const card = retarget == null ? null : h('div', { class: 'khrdbg-list' },
         retarget.readBySet
           ? item('policy', t, `${ctx.retarget!.label} reads this set`, ctx.retarget!.restFromTPose && tPose
@@ -57,11 +58,12 @@ export const skeletonPanel = (): DebugPanel => ({
         card ?? muted('This host reports no retarget adapter.'),
         chainCard(ctx, set, objects) ?? '',
         h('div', { style: 'height:8px' }),
-        table(['Role', 'Node', 'node.name', 'three.js', 'Retarget'], set.roles.map((r, i) => {
+        sameNames ? muted('three.js kept node.name for every role in this set, so the table shows it once.') : '',
+        table(['Role', 'Node', 'node.name', ...(sameNames ? [] : ['three.js']), 'Retarget'], set.roles.map((r, i) => {
           const object = r.node != null ? objects.get(r.node) : undefined;
           const row = retarget?.roles[i];
-          return [h('strong', {}, r.role), mono(r.node ?? '—'), r.nodeName ?? muted('—'),
-            object == null ? muted('no object') : object.name !== r.nodeName ? h('span', { class: 'khrdbg-derived' }, object.name) : muted('same name'),
+          const three = object == null ? muted('no object') : object.name !== r.nodeName ? h('span', { class: 'khrdbg-derived' }, object.name) : muted('same name');
+          return [h('strong', {}, r.role), mono(r.node ?? '—'), r.nodeName ?? muted('—'), ...(sameNames ? [] : [three]),
             row ? h('span', { title: row.note }, badge(row.cls, t, row.status)) : ''];
         }), { compact: true, cls: set.roles.map(() => 'file') }),
         h('details', { class: 'khrdbg-details' }, h('summary', {}, `Skin joints with no role in this set (${loose.length})`),

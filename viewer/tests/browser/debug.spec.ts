@@ -88,3 +88,15 @@ test('File labels put index labels from the file on nodes with KHR data', async 
   await expect(page.locator('#css2d-element .khrdbg-label', { hasText: '#20 camera_hint portrait "Portrait" → #5' })).toHaveCount(1);
   await expect(page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input')).toBeChecked();
 });
+
+test('turning Debug on closes About so the whole sample card shows above the inspector', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body`);
+  await ready(page, 'SC-Body');
+  await page.locator('#about summary').click();
+  await expect(page.locator('#about')).toHaveAttribute('open', '');
+  await page.keyboard.press('d');
+  await expect(page.locator('.khrdbg-inspector')).toBeVisible();
+  await expect(page.locator('#about')).not.toHaveAttribute('open', '');
+  expect(await page.locator('#info').evaluate((info) => info.scrollHeight <= info.clientHeight + 1)).toBe(true);
+  expect(await page.locator('#info').evaluate((info) => getComputedStyle(info).maxHeight)).toBe('none');
+});

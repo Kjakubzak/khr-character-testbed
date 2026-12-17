@@ -523,6 +523,7 @@ function setDebugMode(enabled: boolean): void {
     paramsDebugOverlays.skeleton = paramsDebugOverlays.retarget = viewerParams.debug.topics.includes('skeleton');
     for (const c of guiDebug.controllers) c.updateDisplay();
   }
+  if (enabled) (document.getElementById('about') as HTMLDetailsElement).open = false;
   debug?.setEnabled(enabled);
   guiDebug?.show(enabled);
   if (!enabled) {

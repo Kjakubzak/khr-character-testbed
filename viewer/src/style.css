@@ -530,10 +530,6 @@ option:disabled {
   display: none;
 }
 
-body.debug-on #info {
-  max-height: 42%;
-}
-
 #debug-legend {
   position: fixed;
   top: 12px;

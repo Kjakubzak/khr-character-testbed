@@ -62,6 +62,8 @@ test('Skel tab: roles per set, the retarget card, and role labels on request', a
   await expect(inspector).toContainText('vrm1_humanoid · 28 roles');
   await expect(inspector).toContainText('rest data from reference pose #0 t_pose');
   await expect(inspector.locator('tr', { hasText: 'hips' }).first()).toBeVisible();
+  await expect(inspector.locator('th', { hasText: 'three.js' })).toHaveCount(0);
+  await expect(inspector).toContainText('three.js kept node.name for every role in this set');
   await inspector.getByRole('button', { name: 'Role labels' }).click();
   await expect(page.locator('#css2d-element .khrdbg-label', { hasText: 'hips' })).toHaveCount(1);
   await page.locator('#sample-select').selectOption('SC-Body');
