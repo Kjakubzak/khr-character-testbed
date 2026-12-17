@@ -5,7 +5,7 @@ const viewer = 'http://127.0.0.1:5186';
 test('Expr tab: mapping drives u, suppression gives v, native sliders step aside', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${viewer}/?sample=SC-FacePlus&debug=expressions`);
-  await expect(page.locator('#sample-status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('#sample-card[data-state="ready"][data-sample="SC-FacePlus"]')).toHaveCount(1, { timeout: 90_000 });
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Expr/);
   await expect(inspector.locator('tbody tr[data-index]')).toHaveCount(9);

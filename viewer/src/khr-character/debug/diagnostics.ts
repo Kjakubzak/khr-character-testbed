@@ -24,17 +24,38 @@ export function classifyLoadMessage(message: LoadMessage, hostRules: readonly Me
 
 const format = (args: unknown[]): string => args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : JSON.stringify(a) ?? String(a))).join(' ');
 
-/** Runs one load with console.warn/error recorded (and still printed); a thrown error is returned, not rethrown. */
+// Loads can overlap, so one console patch serves every active capture and is removed with the last one.
+const active = new Set<LoadMessage[]>();
+let saved: { warn: typeof console.warn; error: typeof console.error } | null = null;
+
+function startCapture(sink: LoadMessage[]): void {
+  active.add(sink);
+  if (saved != null) return;
+  const { warn, error } = console;
+  saved = { warn, error };
+  console.warn = (...args: unknown[]) => { for (const s of active) s.push({ level: 'warn', text: format(args) }); warn.apply(console, args); };
+  console.error = (...args: unknown[]) => { for (const s of active) s.push({ level: 'error', text: format(args) }); error.apply(console, args); };
+}
+
+function stopCapture(sink: LoadMessage[]): void {
+  active.delete(sink);
+  if (active.size > 0 || saved == null) return;
+  console.warn = saved.warn; console.error = saved.error;
+  saved = null;
+}
+
+/**
+ * Runs one load with console.warn/error recorded (and still printed); a thrown error is returned, not rethrown.
+ * While loads overlap, each records every message printed during its own run.
+ */
 export async function captureConsole<T>(load: () => Promise<T>): Promise<{ result?: T; messages: LoadMessage[]; error?: unknown }> {
   const messages: LoadMessage[] = [];
-  const { warn, error } = console;
-  console.warn = (...args: unknown[]) => { messages.push({ level: 'warn', text: format(args) }); warn.apply(console, args); };
-  console.error = (...args: unknown[]) => { messages.push({ level: 'error', text: format(args) }); error.apply(console, args); };
+  startCapture(messages);
   try {
     return { result: await load(), messages };
   } catch (thrown) {
     return { messages, error: thrown };
   } finally {
-    console.warn = warn; console.error = error;
+    stopCapture(messages);
   }
 }

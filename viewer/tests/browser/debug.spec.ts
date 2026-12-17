@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const viewer = 'http://127.0.0.1:5186';
-const ready = (page: Page) => expect(page.locator('#sample-status')).toContainText('Ready', { timeout: 60_000 });
+const ready = (page: Page, id?: string) => expect(page.locator(id ? `#sample-card[data-state="ready"][data-sample="${id}"]` : '#sample-card[data-state="ready"]')).toHaveCount(1, { timeout: 90_000 });
 
 test('Debug off builds nothing; D toggles it; D is ignored while typing', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(viewer);
-  await ready(page);
+  await ready(page, 'hero');
   await expect(page.locator('.lil-gui').first()).toContainText('Debug mode');
   await expect(page.locator('[class*="khrdbg-"]')).toHaveCount(0);
   await page.locator('.lil-gui input[type="text"], .lil-gui input[type="number"]').first().focus();
@@ -26,7 +26,7 @@ test('Debug off builds nothing; D toggles it; D is ignored while typing', async 
 
 test('?debug=1 opens the Policy tab with the viewer choices; legend chips focus one class', async ({ page }) => {
   await page.goto(`${viewer}/?debug=1`);
-  await ready(page);
+  await ready(page, 'hero');
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Policy/);
   await expect(inspector).toContainText('fov 30°');
@@ -39,7 +39,7 @@ test('?debug=1 opens the Policy tab with the viewer choices; legend chips focus 
 
 test('?debug=diagnostics shows the hero legacy-role warnings; Shift+H hides all debug UI but the credits', async ({ page }) => {
   await page.goto(`${viewer}/?debug=diagnostics`);
-  await ready(page);
+  await ready(page, 'hero');
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Diag/);
   await expect(inspector).toContainText('legacy single "role": hint ignored');
@@ -54,9 +54,9 @@ test('?debug=diagnostics shows the hero legacy-role warnings; Shift+H hides all 
 
 test('Debug mode follows a newly picked sample', async ({ page }) => {
   await page.goto(`${viewer}/?debug=file`);
-  await ready(page);
+  await ready(page, 'hero');
   await page.locator('#sample-select').selectOption('proxy');
-  await ready(page);
+  await ready(page, 'proxy');
   await expect(page.locator('.khrdbg-inspector')).toContainText('proxy.glb');
   await expect(page.locator('.khrdbg-inspector')).toContainText('0 expression · 1 reference pose · 1 other');
 });

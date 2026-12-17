@@ -79,8 +79,12 @@ export class SamplePicker {
     this.bar.style.width = `${Math.min(100, (100 * loaded) / Math.max(total, 1)).toFixed(1)}%`;
   }
 
-  public setStatus(kind: StatusKind, text: string): void {
+  /** `#sample-card[data-state][data-sample]` is the explicit signal that a load finished (tests wait on it). */
+  public setStatus(kind: StatusKind, text: string, readyId?: string): void {
     if (kind !== 'busy') this.progress.hidden = true;
+    const card = this.status.closest('#sample-card') as HTMLElement;
+    card.dataset.state = kind === 'busy' ? 'loading' : kind === 'ok' ? 'ready' : 'error';
+    if (readyId != null) card.dataset.sample = readyId; else if (kind === 'busy') delete card.dataset.sample;
     this.status.className = `status status-${kind}`;
     this.status.textContent = text;
   }

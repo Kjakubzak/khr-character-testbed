@@ -29,7 +29,7 @@ import { KHRNodeLookatTargetHelper } from './khr-character/lookat-target/KHRNode
 import catalog from './samples/catalog.json' with { type: 'json' };
 import tokens from './khr-character/debug/tokens.json' with { type: 'json' };
 import { findSampleByHash, listSamples, type SampleEntry } from './samples/catalog';
-import { canHash, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
+import { canHash, createLoadSequencer, isAbortError, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
 import { parseViewerParams } from './viewerParams';
 import { parseGltfJson } from './khr-character/debug/semantics/gltfJson';
 import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character/debug/semantics/fileSummary';
@@ -79,7 +79,9 @@ canvas.dataset.view = 'orbit';
 function lookThroughHint(view: LookThroughView): void {
   const aspect = window.innerWidth / window.innerHeight;
   const source = view.projection ?? camera;
-  const hintCamera = source.clone() as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  // Copy without children: a camera node from the file may carry descendants we must not render twice.
+  type HintCamera = THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  const hintCamera = new (source.constructor as new () => HintCamera)().copy(source as never, false) as HintCamera;
   hintCamera.removeFromParent();
   if ((hintCamera as THREE.PerspectiveCamera).isPerspectiveCamera) {
     (hintCamera as THREE.PerspectiveCamera).aspect = aspect;
@@ -258,8 +260,10 @@ function playVRMAnimation() {
   }
 }
 
-/** Loads a character or a VRM animation; returns true when the file was an animation. */
-async function handleLoadGLTF(url: string): Promise<boolean> {
+type LoadOutcome = 'character' | 'animation' | 'stale';
+
+/** Loads a character or a VRM animation. A load that a newer one superseded is disposed without touching the scene. */
+async function handleLoadGLTF(url: string, isCurrent: () => boolean = () => true): Promise<LoadOutcome> {
   const {
     gltf,
     skeletonMapping,
@@ -272,6 +276,11 @@ async function handleLoadGLTF(url: string): Promise<boolean> {
     lookatTargets,
     vrmAnimations,
   } = await loadGLTF(url);
+
+  if (!isCurrent()) {
+    if (vrmAnimations == null) VRMUtils.deepDispose(gltf.scene);
+    return 'stale';
+  }
 
   // when loaded GLTF is animation, skip setting character stuff
   if (vrmAnimations != null) {
@@ -334,7 +343,7 @@ async function handleLoadGLTF(url: string): Promise<boolean> {
   }
 
   playVRMAnimation();
-  return vrmAnimations != null;
+  return vrmAnimations != null ? 'animation' : 'character';
 }
 
 // == samples, credits and embedded clips ==========================================================
@@ -347,7 +356,7 @@ const clipRow = document.getElementById('clip-row') as HTMLDivElement;
 const clipSelect = document.getElementById('clip-select') as HTMLSelectElement;
 let currentSummary: FileSummary | null = null;
 let clipMixer: THREE.AnimationMixer | null = null;
-let loadGeneration = 0;
+const loads = createLoadSequencer();
 
 function setSampleParam(id: string | null): void {
   const url = new URL(location.href);
@@ -384,24 +393,26 @@ clipSelect.addEventListener('change', () => {
   credits.setActiveClips([clip.name]);
 });
 
-async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: string | null): Promise<boolean> {
+async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: string | null, isCurrent: () => boolean): Promise<LoadOutcome> {
   const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
   let json: Record<string, any> | null = null;
   try { json = parseGltfJson(bytes); } catch { json = null; }
   try {
-    const { result: isAnimation, messages, error } = await captureConsole(() => handleLoadGLTF(url));
+    const { result: outcome, messages, error } = await captureConsole(() => handleLoadGLTF(url, isCurrent));
+    if (!isCurrent()) return 'stale';
     if (error != null) {
       if (json?.extensions?.VRMC_vrm_animation == null) setDebugSource({ gltf: null, json, fileName: name, sha256, messages, loadError: error });
       throw error;
     }
-    if (!isAnimation) {
+    if (outcome === 'character') {
+      currentGLTF!.scene.userData.khrViewerFile = name;
       currentSummary = json != null ? summarizeFile(json, { name, sha256 }) : null;
       setupClipSelect();
       setDebugSource({ gltf: currentGLTF, json, fileName: name, sha256, messages });
     } else if (debugSource != null) {
       setDebugSource({ ...debugSource, messages: [...(debugSource.messages ?? []), ...messages] });
     }
-    return isAnimation === true;
+    return outcome!;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -474,22 +485,22 @@ window.addEventListener('keydown', (event) => {
 });
 
 async function loadSampleEntry(entry: SampleEntry): Promise<void> {
-  const generation = ++loadGeneration;
+  const load = loads.begin();
   picker.show(entry, entry.features);
   picker.setStatus('busy', `Loading ${entry.title}…`);
   picker.setProgress(0, entry.bytes);
   try {
-    const loaded = await loadSampleBytes(entry, { bundledUrl: sampleGltf,
-      onProgress: (done, total) => { if (generation === loadGeneration) picker.setProgress(done, total); } });
-    if (generation !== loadGeneration) return;
+    const loaded = await loadSampleBytes(entry, { bundledUrl: sampleGltf, signal: load.signal,
+      onProgress: (done, total) => { if (load.isCurrent()) picker.setProgress(done, total); } });
+    if (!load.isCurrent()) return;
     picker.setStatus('busy', 'Building the scene…');
-    await loadCharacterBytes(loaded.bytes, entry.file, loaded.verification.sha256 ?? null);
+    if (await loadCharacterBytes(loaded.bytes, entry.file, loaded.verification.sha256 ?? null, load.isCurrent) === 'stale') return;
     credits.setFile(entry);
     const where = loaded.origin === 'remote' ? 'pinned testbed URL' : loaded.origin === 'bundled' ? 'bundled' : 'served locally';
-    picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`);
+    picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`, entry.id);
     setSampleParam(entry.id);
   } catch (error) {
-    if (generation === loadGeneration) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+    if (load.isCurrent() && !isAbortError(error)) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -499,11 +510,6 @@ for (const entry of listedSamples) {
   }
 }
 
-// load the requested sample, else the bundled hero, at the beginning
-const requestedSample = listedSamples.find((entry) => entry.id === viewerParams.sample);
-await loadSampleEntry(requestedSample ?? listedSamples[0]);
-if (viewerParams.debug.enabled) setDebugMode(true);
-if (viewerParams.sample != null && requestedSample == null) picker.setStatus('error', `Unknown sample "${viewerParams.sample}"; loaded the default instead`);
 
 // == camera hint helper ===========================================================================
 const cameraHintHelper = new KHRNodeCameraHintHelper();
@@ -545,9 +551,14 @@ function updateSkeletonMappingHelperVisibility() {
 }
 
 // == animation loop ===============================================================================
+// Read-only handle for tests and the browser console.
+const viewerHandle = { scene, frames: 0 };
+(window as any).khrViewer = viewerHandle;
+
 const timer = new THREE.Timer();
 const lookatTarget = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
+  viewerHandle.frames++;
   timer.update();
   const delta = timer.getDelta();
   currentExpressionManager?.prepareFrame();
@@ -584,27 +595,37 @@ renderer.setAnimationLoop(() => {
 
 // == handle dnd ===================================================================================
 handleDragAndDrop(async (_url, file) => {
-  const generation = ++loadGeneration;
+  const load = loads.begin();
   picker.setStatus('busy', `Loading ${file.name}…`);
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const sha256 = canHash() ? await sha256Hex(bytes) : null;
+    if (!load.isCurrent()) return;
     const entry = sha256 != null ? findSampleByHash(catalogEntries, sha256) : undefined;
-    if (await loadCharacterBytes(bytes, file.name, sha256)) {
+    const outcome = await loadCharacterBytes(bytes, file.name, sha256, load.isCurrent);
+    if (outcome === 'stale') return;
+    if (outcome === 'animation') {
       if (paramsSkeleton.vrmAnimation !== 'none') { paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay(); }
       stopClip();
       credits.setExtra([{ text: `Motion: ${file.name}, provenance unknown` }]);
-      picker.setStatus('ok', `Ready · ${file.name} applied as a VRM animation`);
+      picker.setStatus('ok', `Ready · ${file.name} applied as a VRM animation`, picker.select.value || 'dropped');
       return;
     }
-    if (generation !== loadGeneration) return;
     picker.show(entry ?? null, entry?.features ?? (currentSummary != null ? sampleFeatures(currentSummary) : null), file.name);
     credits.setFile(entry ?? null, file.name);
     credits.setExtra([]);
     setSampleParam(entry?.id ?? null);
     picker.setStatus('ok', entry != null ? `Ready · ${file.name} matches catalogue entry ${entry.id}`
-      : `Ready · ${file.name} · provenance unknown${sha256 == null ? ' (hash unavailable here)' : ''}`);
+      : `Ready · ${file.name} · provenance unknown${sha256 == null ? ' (hash unavailable here)' : ''}`, entry?.id ?? 'dropped');
   } catch (error) {
-    picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+    if (load.isCurrent()) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 });
+
+// Rendering and drag-and-drop are live before the first sample arrives, so a slow download blocks nothing.
+// load the requested sample, else the bundled hero, at the beginning
+const requestedSample = listedSamples.find((entry) => entry.id === viewerParams.sample);
+void loadSampleEntry(requestedSample ?? listedSamples[0]);
+if (viewerParams.debug.enabled) setDebugMode(true);
+if (viewerParams.sample != null && requestedSample == null) picker.setStatus('error', `Unknown sample "${viewerParams.sample}"; loaded the default instead`);
+

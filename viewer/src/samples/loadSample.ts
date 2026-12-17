@@ -9,6 +9,23 @@ export interface LoadSampleOptions {
   secure?: boolean;
   onProgress?: (loaded: number, total: number) => void;
   bundledUrl?: string;
+  /** Aborts the download when a newer load supersedes this one. */
+  signal?: AbortSignal;
+}
+
+export const isAbortError = (error: unknown): boolean => (error as { name?: string } | null)?.name === 'AbortError';
+
+/** One load at a time: starting a load aborts the previous one, whose later steps then see isCurrent() false. */
+export function createLoadSequencer(): { begin(): { signal: AbortSignal; isCurrent(): boolean } } {
+  let current: AbortController | null = null;
+  return {
+    begin() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      return { signal: controller.signal, isCurrent: () => current === controller };
+    },
+  };
 }
 
 export function sampleSources(entry: SampleEntry, options: { bundledUrl?: string } = {}): SampleSource[] {
@@ -35,9 +52,9 @@ export async function verifySampleBytes(bytes: Uint8Array, expected: { bytes: nu
 }
 
 /** The dev server answers a missing public file with index.html, so only a size match counts as present. */
-export async function isSamplePresent(url: string, bytes: number, fetchImpl: typeof fetch): Promise<boolean> {
+export async function isSamplePresent(url: string, bytes: number, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<boolean> {
   try {
-    const response = await fetchImpl(url, { method: 'HEAD' });
+    const response = await fetchImpl(url, { method: 'HEAD', signal });
     const type = response.headers.get('content-type') ?? '';
     return response.ok && !type.startsWith('text/html') && Number(response.headers.get('content-length')) === bytes;
   } catch {
@@ -45,8 +62,8 @@ export async function isSamplePresent(url: string, bytes: number, fetchImpl: typ
   }
 }
 
-export async function fetchWithProgress(url: string, total: number, fetchImpl: typeof fetch, onProgress?: LoadSampleOptions['onProgress']): Promise<Uint8Array> {
-  const response = await fetchImpl(url);
+export async function fetchWithProgress(url: string, total: number, fetchImpl: typeof fetch, onProgress?: LoadSampleOptions['onProgress'], signal?: AbortSignal): Promise<Uint8Array> {
+  const response = await fetchImpl(url, signal ? { signal } : undefined);
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url.split('/').pop()}`);
   const length = Number(response.headers.get('content-length')) || total;
   if (response.body == null) {
@@ -76,10 +93,11 @@ export async function loadSampleBytes(entry: SampleEntry, options: LoadSampleOpt
   let chosen = sources.find((source) => source.origin !== 'same-origin');
   if (sources[0]?.origin === 'same-origin') {
     const trusted = entry.availability === 'committed';
-    if (trusted || await isSamplePresent(sources[0].url, entry.bytes, fetchImpl)) chosen = sources[0];
+    if (trusted || await isSamplePresent(sources[0].url, entry.bytes, fetchImpl, options.signal)) chosen = sources[0];
   }
+  options.signal?.throwIfAborted();
   if (chosen == null) throw new Error(`${entry.title} is not fetched: run npm run fetch-samples${entry.remoteUrl ? '' : ' with KHR_TESTBED_DIR set'}`);
-  const bytes = await fetchWithProgress(chosen.url, entry.bytes, fetchImpl, options.onProgress);
+  const bytes = await fetchWithProgress(chosen.url, entry.bytes, fetchImpl, options.onProgress, options.signal);
   const verification = await verifySampleBytes(bytes, entry, { secure: options.secure ?? canHash() });
   if (verification.status === 'mismatch') throw new Error(`${entry.title}: ${verification.detail}`);
   return { bytes, sourceUrl: chosen.url, origin: chosen.origin, verification };

@@ -12,7 +12,7 @@ import {
   creditLines, featureChips, fileCredits, findSampleByHash, formatBytes, groupSamples, listSamples, motionCreditForClip,
   validateCatalog, type SampleEntry,
 } from '../src/samples/catalog.ts';
-import { loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
+import { createLoadSequencer, isAbortError, loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
 import { parseGltfJson } from '../src/khr-character/debug/semantics/gltfJson.ts';
 import { sampleFeatures, summarizeFile } from '../src/khr-character/debug/semantics/fileSummary.ts';
@@ -171,6 +171,29 @@ test('a fetched same-origin file is used when its size matches', async () => {
   const fetchImpl = (async () => response(bytes, 'model/gltf-binary')) as typeof fetch;
   const result = await loadSampleBytes(entry, { fetchImpl, secure: true });
   assert.equal(result.origin, 'same-origin'); assert.equal(result.sourceUrl, 'samples/large/pubchar.glb');
+});
+
+test('a new sample load aborts the previous one and marks it stale', () => {
+  const loads = createLoadSequencer();
+  const first = loads.begin(), second = loads.begin();
+  assert.equal(first.signal.aborted, true); assert.equal(first.isCurrent(), false);
+  assert.equal(second.signal.aborted, false); assert.equal(second.isCurrent(), true);
+});
+
+test('an aborted download rejects with an AbortError (mocked slow fetch)', async () => {
+  const bytes = new Uint8Array(16).fill(1); const entry = fakeEntry(bytes);
+  const seen: Array<AbortSignal | undefined> = [];
+  const fetchImpl = ((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    seen.push(init?.signal ?? undefined);
+    const abort = () => reject(new DOMException('The operation was aborted.', 'AbortError'));
+    if (init?.signal?.aborted) abort(); else init?.signal?.addEventListener('abort', abort);
+  })) as typeof fetch;
+  const controller = new AbortController();
+  const pending = loadSampleBytes(entry, { fetchImpl, secure: true, signal: controller.signal });
+  setTimeout(() => controller.abort(), 20);
+  await assert.rejects(pending, (error) => isAbortError(error));
+  assert.ok(seen.length >= 1 && seen.every((signal) => signal === controller.signal));
+  assert.equal(isAbortError(new Error('HTTP 404')), false);
 });
 
 test('hash verification: verified, mismatch refused, insecure context checks size only', async () => {

@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const viewer = 'http://127.0.0.1:5186';
-const ready = (page: Page) => expect(page.locator('#sample-status')).toContainText('Ready', { timeout: 90_000 });
+const ready = (page: Page, id?: string) => expect(page.locator(id ? `#sample-card[data-state="ready"][data-sample="${id}"]` : '#sample-card[data-state="ready"]')).toHaveCount(1, { timeout: 90_000 });
 
 test('Cam tab lists every hint with its audit; frusta overlay; look through and back', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
-  await ready(page);
+  await ready(page, 'SC-Body');
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Cam/);
   await expect(inspector).toContainText('Portrait');
@@ -26,7 +26,7 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
 
 test('Skel tab: roles per set, the retarget card, and role labels on request', async ({ page }) => {
   await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
-  await ready(page);
+  await ready(page, 'proxy');
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Skel/);
   await expect(inspector).toContainText('vrm1_humanoid · 28 roles');
@@ -35,7 +35,7 @@ test('Skel tab: roles per set, the retarget card, and role labels on request', a
   await inspector.getByRole('button', { name: 'Role labels' }).click();
   await expect(page.locator('#css2d-element .khrdbg-label', { hasText: 'hips' })).toHaveCount(1);
   await page.locator('#sample-select').selectOption('SC-Body');
-  await ready(page);
+  await ready(page, 'SC-Body');
   await expect(inspector).toContainText('unity_humanoid_v1 · 19 roles');
   await expect(inspector).toContainText('does not read this set');
 });
@@ -43,7 +43,7 @@ test('Skel tab: roles per set, the retarget card, and role labels on request', a
 test('opt-in: pubchar shows three hints, the orthographic binding and the default_view star', async ({ page }) => {
   test.skip(!process.env.KHR_BROWSER_LARGE_SAMPLES, 'set KHR_BROWSER_LARGE_SAMPLES=1 (large sample download or fetch-samples)');
   await page.goto(`${viewer}/?sample=pubchar&debug=cameras`);
-  await ready(page);
+  await ready(page, 'pubchar');
   const inspector = page.locator('.khrdbg-inspector');
   await expect(inspector.locator('.khrdbg-hint')).toHaveCount(3);
   await expect(inspector).toContainText('OrthographicCamera');

@@ -96,6 +96,29 @@ test('captureConsole collects warnings during an async load and restores the con
   assert.equal((await captureConsole(async () => 5)).result, 5);
 });
 
+test('captureConsole is safe when two loads overlap and the first finishes first', async () => {
+  const original = { warn: console.warn, error: console.error };
+  const quiet = () => {};
+  console.warn = quiet; console.error = quiet;
+  try {
+    let releaseA!: () => void, releaseB!: () => void;
+    const a = captureConsole(async () => { console.warn('a1'); await new Promise<void>((r) => { releaseA = r; }); });
+    const b = captureConsole(async () => { console.warn('b1'); await new Promise<void>((r) => { releaseB = r; }); console.warn('b2'); });
+    releaseA();
+    const ra = await a;
+    await new Promise((r) => setTimeout(r, 0));
+    releaseB();
+    const rb = await b;
+    // Node may print its own warnings meanwhile; only the test's lines matter here.
+    const ours = (r: typeof ra) => r.messages.map((m) => m.text).filter((t) => /^[ab]\d$/.test(t));
+    assert.deepEqual(ours(ra), ['a1', 'b1']);
+    assert.deepEqual(ours(rb), ['b1', 'b2']);
+    assert.equal(console.warn, quiet); assert.equal(console.error, quiet);
+  } finally {
+    console.warn = original.warn; console.error = original.error;
+  }
+});
+
 test('largest morph target count per mesh (a three.js limit is checked against it)', () => {
   assert.equal(largestMorphTargetCount({ meshes: [{ primitives: [{ targets: [{}, {}] }] }, { primitives: [{ targets: [{}, {}, {}] }] }] }), 3);
   assert.equal(largestMorphTargetCount({}), 0);
