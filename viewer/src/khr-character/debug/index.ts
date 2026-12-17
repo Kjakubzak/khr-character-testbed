@@ -1,6 +1,6 @@
 // Public entry of the reusable KHR_character debug module. It reads a GLTFLoader result (parser JSON plus the
 // runtime objects the KHR_character loader plugins put in gltf.userData) and imports nothing from any host app.
-export { DEBUG_TOKENS, DEBUG_TOKENS_VERSION, DEBUG_CLASSES, badgeText, legendText, legendItems } from './tokens.ts';
+export { DEBUG_TOKENS, DEBUG_TOKENS_VERSION, DEBUG_CLASSES, VIOLATION_BADGE, badgeText, legendText, legendItems } from './tokens.ts';
 export type { DebugClass, DebugTool, LegendItem } from './tokens.ts';
 export {
   SEMANTICS_SCHEMA, SPEC_REVISION, summarizeFile, sampleFeatures, animationPartition,
@@ -19,6 +19,6 @@ export type { KHRCharacterDebug, KHRCharacterDebugOptions, KHRCharacterDebugSour
 export type { DebugFact, LookThroughView, OverlayName } from './panels/context.ts';
 export { compositionClass, mappingFanOut, movedComponents, suppressionGraph, suppressionTerms } from './expressions.ts';
 export type { FanOut, FanOutRow, MappingSet, SuppressedTarget, SuppressionGraph, SuppressionSource, SuppressionTerm } from './expressions.ts';
-export { STANDARD_CAMERA_ROLES, cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, recommendedDefaultView } from './cameras.ts';
+export { STANDARD_CAMERA_ROLES, SUBJECT_DASHES, dashedSegments, cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, recommendedDefaultView } from './cameras.ts';
 export { nearestMappedAncestors, retargetRows, unmappedSkinJoints } from './skeleton.ts';
 export type { RetargetPolicy, RetargetRow } from './skeleton.ts';

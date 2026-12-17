@@ -34,6 +34,20 @@ export function describeProjection(gltf: Record<string, any>, index: number | nu
   return `orthographic, xmag ${num(o.xmag)}, ymag ${num(o.ymag)}, znear ${num(o.znear)}, zfar ${num(o.zfar)}`;
 }
 
+export const SUBJECT_DASHES = 24;
+
+/** Writes SUBJECT_DASHES dash segments from a to b into `out` (length SUBJECT_DASHES·6) and returns it. */
+export function dashedSegments(a: ArrayLike<number>, b: ArrayLike<number>, out: Float32Array): Float32Array {
+  const steps = SUBJECT_DASHES * 2;
+  for (let i = 0; i < SUBJECT_DASHES; i++) {
+    for (let k = 0; k < 3; k++) {
+      out[i * 6 + k] = a[k] + ((b[k] - a[k]) * (2 * i)) / steps;
+      out[i * 6 + 3 + k] = a[k] + ((b[k] - a[k]) * (2 * i + 1)) / steps;
+    }
+  }
+  return out;
+}
+
 /**
  * Line-segment positions (x, y, z per point, two points per segment) for the file projection drawn at `depth`
  * in front of the hint's frame (−Z forward, +Y up, CAM:48-50). No projection: one short ray.

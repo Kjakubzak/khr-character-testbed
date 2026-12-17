@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   DEBUG_TOKENS_VERSION, SPEC_REVISION, animationPartition, badgeText, captureConsole, classifyLoadMessage, fileChecks,
-  largestMorphTargetCount, legendItems, libraryPolicyRows, summarizeFile,
+  largestMorphTargetCount, legendItems, libraryPolicyRows, summarizeFile, SUBJECT_DASHES, dashedSegments, VIOLATION_BADGE,
 } from '../src/khr-character/debug/index.ts';
 import { debugKeyAction, viewerPolicyRows, viewerMessageRules } from '../src/viewerDebug.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
@@ -152,13 +152,27 @@ test('URL ?debug= and the D / Shift+H keys', () => {
   assert.equal(debugKeyAction(key('d'), { tagName: 'BUTTON', isContentEditable: false }), 'toggle');
 });
 
+/** Every module specifier in a source text: static imports and re-exports, side-effect imports, dynamic import(). */
+const importSpecifiers = (source: string): string[] => [
+  ...source.matchAll(/(?:import|export)\s[^'";]*?from\s*['"]([^'"]+)['"]/g),
+  ...source.matchAll(/import\s*['"]([^'"]+)['"]/g),
+  ...source.matchAll(/import\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g),
+].map((m) => m[1]);
+
+test('the import scanner sees static, side-effect and dynamic imports', () => {
+  assert.deepEqual(importSpecifiers("import a from 'x';\nexport { b } from \"y\";\nimport 'z';\nconst m = await import('w');").sort(), ['w', 'x', 'y', 'z']);
+  assert.ok(/import\s*\(\s*[^'"`\s]/.test('import(name)'), 'a computed import() is caught separately');
+});
+
 test('the debug module imports nothing from the viewer', () => {
   const files: string[] = [];
   const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (/\.ts$/.test(e.name)) files.push(p); } };
   walk(moduleRoot);
   const khrRoot = path.join(viewerRoot, 'src/khr-character');
   for (const file of files) {
-    for (const [, spec] of fs.readFileSync(file, 'utf8').matchAll(/(?:import|export)[^'";]*?from\s+['"]([^'"]+)['"]/g)) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /import\s*\(\s*[^'"`\s]/, `${path.relative(viewerRoot, file)} has a computed import()`);
+    for (const spec of importSpecifiers(source)) {
       if (spec.startsWith('.')) {
         const resolved = path.resolve(path.dirname(file), spec);
         assert.ok(resolved.startsWith(khrRoot + path.sep), `${path.relative(viewerRoot, file)} imports ${spec} from outside src/khr-character`);
@@ -166,7 +180,7 @@ test('the debug module imports nothing from the viewer', () => {
         assert.ok(spec === 'three' || spec.startsWith('three/'), `${path.relative(viewerRoot, file)} imports package ${spec}`);
       }
     }
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /lil-gui|tmp\/|KHR_TESTBED_DIR/);
+    assert.doesNotMatch(source, /lil-gui|tmp\/|KHR_TESTBED_DIR/);
   }
   assert.ok(fs.existsSync(path.join(moduleRoot, 'README.md')));
 });
@@ -182,4 +196,31 @@ test('the debug module never builds DOM from markup strings', () => {
   const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.ts')) files.push(p); } };
   walk(moduleRoot);
   for (const file of files) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, file);
+});
+
+test('a KHR_character object in any extensions object breaks CH:39, not only at the root', () => {
+  const checks = fileChecks({ extensionsUsed: ['KHR_character'], nodes: [{ extensions: { KHR_character: {} } }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0, extensions: { KHR_character: {} } } } }] });
+  assert.deepEqual(checks.map((c) => [c.code, c.pointer]), [
+    ['KHR_CHARACTER_LEGACY_OBJECT', '/nodes/0/extensions/KHR_character'],
+    ['KHR_CHARACTER_LEGACY_OBJECT', '/materials/0/pbrMetallicRoughness/baseColorTexture/extensions/KHR_character'],
+  ]);
+});
+
+test('the subject-point dashes are written into one preallocated buffer', () => {
+  const out = new Float32Array(SUBJECT_DASHES * 6);
+  const same = dashedSegments([0, 0, 0], [0, 0, -2], out);
+  assert.equal(same, out);
+  assert.deepEqual([...out.slice(0, 6)], [0, 0, 0, 0, 0, Math.fround(-2 / (2 * SUBJECT_DASHES))]);
+  assert.ok(Math.abs(out[out.length - 1] - (-2 + 2 / (2 * SUBJECT_DASHES))) < 1e-6);
+});
+
+test('the ✖ SPEC badge text keeps at least 4.5:1 contrast', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  assert.ok(ratio(VIOLATION_BADGE.background, VIOLATION_BADGE.text) >= 4.5);
+  assert.equal(VIOLATION_BADGE.border, '#D55E00');
 });

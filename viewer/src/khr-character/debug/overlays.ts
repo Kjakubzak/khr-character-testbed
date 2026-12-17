@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
-import { frustumOutline } from './cameras.ts';
+import { SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
 import { nearestMappedAncestors, unmappedSkinJoints } from './skeleton.ts';
 import { DEBUG_TOKENS } from './tokens.ts';
 import type { DebugContext } from './panels/context.ts';
@@ -61,7 +61,10 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
     group.add(frame);
     let subject: { line: THREE.LineSegments; marker: THREE.LineSegments } | null = null;
     if (hint.targetNode != null) {
-      const dashed = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial(FILE_COLOUR, 0.8));
+      const dashedGeometry = new THREE.BufferGeometry();
+      dashedGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SUBJECT_DASHES * 6), 3));
+      const dashed = new THREE.LineSegments(dashedGeometry, lineMaterial(FILE_COLOUR, 0.8));
+      dashed.frustumCulled = false;
       const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.02, 1)), lineMaterial(FILE_COLOUR));
       dashed.renderOrder = ring.renderOrder = ORDER;
       ring.add(label('subject point', 'khrdbg-label-quiet'));
@@ -82,13 +85,9 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
           a.setFromMatrixPosition(matrix);
           hint.targetNode.getWorldPosition(b);
           subject.marker.position.copy(b);
-          const points: number[] = [];
-          const steps = Math.max(2, Math.round(a.distanceTo(b) / 0.03));
-          for (let i = 0; i < steps; i += 2) {
-            const p = a.clone().lerp(b, i / steps), q = a.clone().lerp(b, Math.min(1, (i + 1) / steps));
-            points.push(p.x, p.y, p.z, q.x, q.y, q.z);
-          }
-          subject.line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+          const position = subject.line.geometry.attributes.position as THREE.BufferAttribute;
+          dashedSegments([a.x, a.y, a.z], [b.x, b.y, b.z], position.array as Float32Array);
+          position.needsUpdate = true;
         }
       }
     },

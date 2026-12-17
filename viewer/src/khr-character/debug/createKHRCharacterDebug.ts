@@ -80,9 +80,11 @@ export interface KHRCharacterDebug {
 }
 
 const UPDATE_INTERVAL = 0.1;
+let instances = 0;
 
 export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRCharacterDebug {
   acquireDebugStyle();
+  const prefix = `khrdbg-${++instances}`;
   const tool = options.tool ?? 'three.js';
   const panels: DebugPanel[] = [policyPanel(), filePanel(), diagnosticsPanel(), expressionsPanel(), skeletonPanel(), camerasPanel()];
   const overlayOn: Record<OverlayName, boolean> = {
@@ -121,7 +123,8 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   const body = h('div', { class: 'khrdbg-body' });
   const fileLabel = h('span', { class: 'khrdbg-file' });
   const element = h('div', { class: 'khrdbg-root khrdbg-panel khrdbg-inspector', role: 'region', 'aria-label': 'KHR_character inspector' },
-    h('div', { class: 'khrdbg-head' }, h('h2', { class: 'khrdbg-title' }, 'Inspector'), fileLabel), tabs, body);
+    h('div', { class: 'khrdbg-head' }, h('h2', { class: 'khrdbg-title' }, 'Inspector'), fileLabel,
+      options.legendHint ? h('span', { class: 'khrdbg-hint-keys' }, options.legendHint) : null), tabs, body);
   (options.legendContainer ?? options.container).append(legend.element);
   options.container.append(element);
 
@@ -143,7 +146,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   function renderTabs(): void {
     tabs.replaceChildren(...panels.map((panel) => {
       const count = panel.count?.(ctx) ?? null;
-      const tab = h('button', { class: 'khrdbg-tab', role: 'tab', type: 'button', 'aria-selected': String(panel.id === active), id: `khrdbg-tab-${panel.id}` },
+      const tab = h('button', { class: 'khrdbg-tab', role: 'tab', type: 'button', 'aria-selected': String(panel.id === active), id: `${prefix}-tab-${panel.id}` },
         panel.label, count ? h('span', { class: `khrdbg-count${count.alert ? ' khrdbg-count-alert' : ''}` }, String(count.value)) : null);
       tab.addEventListener('click', () => api.showTab(panel.id));
       tab.addEventListener('keydown', (event) => {
@@ -151,7 +154,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
         if (step === 0) return;
         const next = panels[(panels.findIndex((p) => p.id === active) + step + panels.length) % panels.length];
         api.showTab(next.id);
-        (tabs.querySelector(`#khrdbg-tab-${next.id}`) as HTMLElement | null)?.focus();
+        (tabs.querySelector(`#${prefix}-tab-${next.id}`) as HTMLElement | null)?.focus();
       });
       return tab;
     }));

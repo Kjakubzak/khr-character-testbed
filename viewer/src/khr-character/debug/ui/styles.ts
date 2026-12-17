@@ -1,4 +1,4 @@
-import { DEBUG_TOKENS } from '../tokens.ts';
+import { DEBUG_TOKENS, VIOLATION_BADGE } from '../tokens.ts';
 
 const STYLE_ID = 'khrdbg-style';
 let users = 0;
@@ -25,7 +25,11 @@ export function debugCss(): string {
 .khrdbg-panel { background: var(--khrdbg-bg); border: 1px solid var(--khrdbg-border); border-radius: calc(var(--khrdbg-radius) + 2px);
   box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 
-.khrdbg-legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 6px 8px; }
+.khrdbg-legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 5px 7px; }
+.khrdbg-legend .khrdbg-badge { padding: 0 6px; gap: 4px; letter-spacing: .02em; }
+.khrdbg-more { all: unset; cursor: pointer; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px dashed var(--khrdbg-border); color: var(--khrdbg-muted); font-size: ${p.fontSizeSmall}px; }
+.khrdbg-more:hover, .khrdbg-more:focus-visible { color: var(--khrdbg-text); border-color: var(--khrdbg-muted); }
+.khrdbg-chip[hidden] { display: none; }
 .khrdbg-legend-title { font-size: ${p.fontSizeSmall}px; text-transform: uppercase; letter-spacing: .06em; color: var(--khrdbg-muted); margin-right: 2px; }
 .khrdbg-legend-hint { font-size: ${p.fontSizeSmall}px; color: var(--khrdbg-muted); margin-left: 4px; }
 .khrdbg-chip { all: unset; display: inline-flex; align-items: center; cursor: pointer; border-radius: 999px; transition: opacity 120ms ease, transform 120ms ease; }
@@ -40,7 +44,7 @@ ${['file', 'specCalc', 'derived', 'policy', 'warning', 'absent', 'host'].map((n)
 .khrdbg-badge-warning { background: transparent; }
 .khrdbg-badge-absent { font-style: italic; border-style: dotted; background: transparent; font-weight: 500; }
 .khrdbg-badge-host { border-style: dotted; background: transparent; font-weight: 500; }
-.khrdbg-badge-violation { color: ${c.violation.textOnFill}; background: var(--khrdbg-violation-fill); border-color: var(--khrdbg-violation-fill); }
+.khrdbg-badge-violation { color: ${VIOLATION_BADGE.text}; background: ${VIOLATION_BADGE.background}; border-color: ${VIOLATION_BADGE.border}; font-weight: 700; }
 .khrdbg-shape { display: inline-block; flex: none; width: 9px; height: 9px; background: currentColor; }
 .khrdbg-shape-circle { border-radius: 50%; }
 .khrdbg-shape-dashed-circle { border-radius: 50%; background: transparent; border: 1.5px dashed currentColor; }
@@ -73,7 +77,8 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .khrdbg-mono { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-text); background: var(--khrdbg-raised); padding: 1px 4px; border-radius: 3px; }
 .khrdbg-muted { color: var(--khrdbg-muted); }
-.khrdbg-ref { font: 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-muted); white-space: nowrap; }
+.khrdbg-ref { font: 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-muted); overflow-wrap: anywhere; min-width: 0; }
+.khrdbg-hint-keys { font-size: 10.5px; color: var(--khrdbg-muted); white-space: nowrap; }
 .khrdbg-file-value { color: var(--khrdbg-file-text); }
 .khrdbg-table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--khrdbg-border); border-radius: 6px; scrollbar-width: thin; }
 .khrdbg-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
@@ -125,6 +130,7 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-item-refs { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
 .khrdbg-list { border: 1px solid var(--khrdbg-border); border-radius: 6px; padding: 0 8px; background: rgba(255,255,255,.015); }
 .khrdbg-tall { max-height: 300px; }
+.khrdbg-toolbar input[type="search"] { flex: 1 1 230px; min-width: 230px; }
 .khrdbg-click { cursor: pointer; }
 .khrdbg-click:focus-visible td { outline: none; background: rgba(86,180,233,.12); }
 .khrdbg-selected td { background: rgba(86,180,233,.10) !important; }

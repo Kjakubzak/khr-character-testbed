@@ -3,6 +3,12 @@ import tokens from './tokens.json' with { type: 'json' };
 export const DEBUG_TOKENS = tokens;
 export const DEBUG_TOKENS_VERSION: string = tokens.version;
 
+/**
+ * White on the token vermillion (#D55E00) is about 3.9:1, under WCAG AA for small text. The ✖ SPEC badge keeps
+ * the token colour as its border (its identity) and fills with a darker vermillion that reaches 5.2:1.
+ */
+export const VIOLATION_BADGE = { background: '#B84A00', text: '#FFFFFF', border: tokens.classes.violation.fill } as const;
+
 export type DebugClass = keyof typeof tokens.classes;
 export type DebugTool = keyof typeof tokens.toolTags;
 export const DEBUG_CLASSES = Object.keys(tokens.classes).filter((cls) => cls !== 'credit') as DebugClass[];

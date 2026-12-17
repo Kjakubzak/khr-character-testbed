@@ -60,3 +60,20 @@ test('Debug mode follows a newly picked sample', async ({ page }) => {
   await expect(page.locator('.khrdbg-inspector')).toContainText('proxy.glb');
   await expect(page.locator('.khrdbg-inspector')).toContainText('0 expression · 1 reference pose · 1 other');
 });
+
+test('legend fits one row at 1200 px; references wrap; the Expr filter shows its whole placeholder', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus&debug=expressions`);
+  await ready(page, 'SC-FacePlus');
+  const chips = page.locator('.khrdbg-legend .khrdbg-chip:visible, .khrdbg-legend .khrdbg-more');
+  const centres = await chips.evaluateAll((nodes) => nodes.map((n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; }));
+  expect(Math.max(...centres) - Math.min(...centres)).toBeLessThan(4);
+  expect(await page.locator('.khrdbg-ref').first().evaluate((n) => getComputedStyle(n).overflowWrap)).toBe('anywhere');
+  const filter = page.locator('.khrdbg-inspector input[type="search"]');
+  expect(await filter.evaluate((n: HTMLInputElement) => {
+    const probe = document.createElement('span'); probe.style.font = getComputedStyle(n).font; probe.textContent = n.placeholder;
+    document.body.append(probe); const width = probe.getBoundingClientRect().width; probe.remove();
+    return n.clientWidth - 16 >= width;
+  })).toBe(true);
+  await page.locator('.khrdbg-legend .khrdbg-more').click();
+  await expect(page.locator('.khrdbg-legend .khrdbg-chip', { hasText: 'HOST-DEFINED' })).toBeVisible();
+});

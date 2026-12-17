@@ -33,3 +33,20 @@ test('disposing the module while it drives a mapping set hands the drivers back 
   expect(await page.evaluate(() => (window as any).debugHost.modes)).toEqual(['mapped', 'direct']);
   await expect(page.locator('.khrdbg-root')).toHaveCount(0);
 });
+
+test('two instances on one page keep their tab ids apart', async ({ page }) => {
+  await page.goto(host);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  await page.evaluate(async () => {
+    const { createKHRCharacterDebug } = await import('/src/khr-character/debug/index.ts');
+    const { gltf, scene } = (window as any).debugHost;
+    const extra = document.createElement('div'); extra.id = 'second'; document.body.append(extra);
+    (window as any).second = createKHRCharacterDebug({ container: extra, gltf, scene });
+  });
+  const ids = await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map((t) => t.id));
+  expect(ids.length).toBe(12);
+  expect(new Set(ids).size).toBe(12);
+  await page.locator('#second [role="tab"]', { hasText: 'File' }).click();
+  await expect(page.locator('#panel [role="tab"][aria-selected="true"]')).toHaveText(/File/);
+  await expect(page.locator('#second [role="tab"][aria-selected="true"]')).toHaveText(/File/);
+});

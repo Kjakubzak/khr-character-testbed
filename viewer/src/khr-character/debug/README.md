@@ -18,6 +18,10 @@ Every row carries one class, with the same words, colours and shapes in every KH
 | `POLICY` | Chosen by the host app where the spec leaves it open | triangle |
 | `✖ SPEC` | A broken spec MUST in file data, from a tested table citing the spec line | octagon |
 | `⚠ THREE.JS` | A tool warning (load refusals, ignored data) | outlined square |
+| `n/a`, `HOST-DEFINED` | Absent or ignored; left to the host by a cited spec line (folded behind `+2` in the legend) | none |
+
+One deviation from the tokens: white text on the token vermillion `#D55E00` is about 3.9:1, so the `✖ SPEC` badge is
+filled with `#B84A00` (5.2:1, bold) and keeps `#D55E00` as its border; the token colour stays the class identity.
 
 Tabs: **Policy** (host and loader choices, each with its code location), **File** (designation, extensions,
 animation partition, verbatim root objects, node and primitive hints), **Diag** (spec checks, captured load

@@ -11,9 +11,9 @@ const REQUIRED_REF: Record<string, string> = {
 
 export function fileChecks(gltf: Record<string, any>): FileCheck[] {
   const checks: FileCheck[] = [];
-  if (gltf.extensions != null && typeof gltf.extensions === 'object' && 'KHR_character' in gltf.extensions) {
-    checks.push({ code: 'KHR_CHARACTER_LEGACY_OBJECT', specRef: 'CH:39,62', pointer: '/extensions/KHR_character',
-      message: 'A root KHR_character object; the designation is the extensionsUsed listing only.' });
+  for (const pointer of khrCharacterObjects(gltf, '')) {
+    checks.push({ code: 'KHR_CHARACTER_LEGACY_OBJECT', specRef: 'CH:39,62', pointer,
+      message: `A KHR_character object at ${pointer}; KHR_character has no object anywhere, the designation is the extensionsUsed listing only.` });
   }
   const required: unknown[] = Array.isArray(gltf.extensionsRequired) ? gltf.extensionsRequired : [];
   for (const hint of HINTS_NOT_REQUIRED) {
@@ -30,6 +30,20 @@ export function fileChecks(gltf: Record<string, any>): FileCheck[] {
     }
   });
   return checks;
+}
+
+const escapePointer = (key: string) => key.replace(/~/g, '~0').replace(/\//g, '~1');
+
+/** JSON pointers of every `extensions.KHR_character` object anywhere in the document (CH:39). */
+function khrCharacterObjects(value: unknown, pointer: string): string[] {
+  if (value == null || typeof value !== 'object') return [];
+  if (Array.isArray(value)) return value.flatMap((item, i) => khrCharacterObjects(item, `${pointer}/${i}`));
+  const found: string[] = [];
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'extensions' && child != null && typeof child === 'object' && !Array.isArray(child) && 'KHR_character' in child) found.push(`${pointer}/extensions/KHR_character`);
+    found.push(...khrCharacterObjects(child, `${pointer}/${escapePointer(key)}`));
+  }
+  return found;
 }
 
 /** Morph targets on the mesh with the most; three.js packs them into one texture array per mesh. */
