@@ -28,6 +28,21 @@ export function createLoadSequencer(): { begin(): { signal: AbortSignal; isCurre
   };
 }
 
+/**
+ * Runs tasks one at a time, in order. A task whose load went stale while it waited is skipped ('stale').
+ * Console capture relies on this: only one parse prints at a time, so its warnings are its own.
+ */
+export function createExclusiveQueue(): { run<T>(task: () => Promise<T>, isCurrent: () => boolean): Promise<T | 'stale'> } {
+  let tail: Promise<unknown> = Promise.resolve();
+  return {
+    run<T>(task: () => Promise<T>, isCurrent: () => boolean): Promise<T | 'stale'> {
+      const result = tail.then((): Promise<T | 'stale'> | 'stale' => (isCurrent() ? task() : 'stale'));
+      tail = result.catch(() => undefined);
+      return result;
+    },
+  };
+}
+
 export function sampleSources(entry: SampleEntry, options: { bundledUrl?: string } = {}): SampleSource[] {
   if (entry.availability === 'bundled') return options.bundledUrl != null ? [{ url: options.bundledUrl, origin: 'bundled' }] : [];
   const sources: SampleSource[] = [{ url: entry.url!, origin: 'same-origin' }];

@@ -12,7 +12,7 @@ import {
   creditLines, featureChips, remoteNote, fileCredits, findSampleByHash, formatBytes, groupSamples, listSamples, motionCreditForClip,
   validateCatalog, type SampleEntry,
 } from '../src/samples/catalog.ts';
-import { createLoadSequencer, isAbortError, loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
+import { createExclusiveQueue, createLoadSequencer, isAbortError, loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
 import { conformanceEntries } from '../src/samples/conformance.ts';
 import { parseGltfJson } from '../src/khr-character/debug/semantics/gltfJson.ts';
@@ -316,4 +316,19 @@ test('a fixture with no recorded size is checked by SHA-256 only', async () => {
   assert.equal((await verifySampleBytes(bytes, { bytes: null, sha256: sha256(bytes) }, { secure: true })).status, 'verified');
   assert.equal((await verifySampleBytes(bytes, { bytes: null, sha256: '0'.repeat(64) }, { secure: true })).status, 'mismatch');
   assert.equal(formatBytes(null), '');
+});
+
+test('the exclusive queue never overlaps two tasks and skips one that went stale while waiting', async () => {
+  const queue = createExclusiveQueue();
+  const log: string[] = [];
+  const task = (name: string, ms: number) => async () => { log.push(`start ${name}`); await new Promise((r) => setTimeout(r, ms)); log.push(`end ${name}`); return name; };
+  let bCurrent = true;
+  const a = queue.run(task('a', 30), () => true);
+  const b = queue.run(task('b', 5), () => bCurrent);
+  const c = queue.run(task('c', 5), () => true);
+  bCurrent = false;
+  assert.deepEqual(await Promise.all([a, b, c]), ['a', 'stale', 'c']);
+  assert.deepEqual(log, ['start a', 'end a', 'start c', 'end c']);
+  await assert.rejects(queue.run(async () => { throw new Error('boom'); }, () => true), /boom/);
+  assert.equal(await queue.run(async () => 'after', () => true), 'after');
 });
