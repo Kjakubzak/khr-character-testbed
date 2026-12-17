@@ -75,6 +75,8 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.04); }
 .khrdbg-row:first-of-type { border-top: 0; }
 .khrdbg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.khrdbg-chain { margin-top: 8px; }
+.khrdbg-chain td .khrdbg-mono + .khrdbg-mono { margin-left: 4px; }
 .khrdbg-mono { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-text); background: var(--khrdbg-raised); padding: 1px 4px; border-radius: 3px; }
 .khrdbg-muted { color: var(--khrdbg-muted); }
 .khrdbg-ref { font: 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-muted); overflow-wrap: anywhere; min-width: 0; }

@@ -40,6 +40,28 @@ test('Skel tab: roles per set, the retarget card, and role labels on request', a
   await expect(inspector).toContainText('does not read this set');
 });
 
+test('Skel tab: while a VRM animation plays, the retarget chain card and rings follow it', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
+  await ready(page, 'proxy');
+  const inspector = page.locator('.khrdbg-inspector');
+  await expect(inspector).toContainText('No VRM animation is playing');
+  await page.locator('.lil-gui .controller.option', { hasText: 'vrmAnimation' }).locator('select').selectOption('smartphone');
+  const chain = inspector.locator('.khrdbg-chain');
+  await expect(chain).toContainText('smartphone', { timeout: 30_000 });
+  const hips = chain.locator('tr', { hasText: /^hips/ }).first();
+  await expect(hips).toContainText('#0');
+  await expect(hips).toContainText('.quaternion');
+  await expect(hips).toContainText('driven');
+  await expect(chain.locator('tr', { hasText: 'no role' }).first()).toBeVisible();
+  const rings = () => page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('khrdbg-retarget-rings')?.children.length ?? 0);
+  await expect.poll(rings).toBeGreaterThan(20);
+  await page.locator('.lil-gui .controller.option', { hasText: 'vrmAnimation' }).locator('select').selectOption('none');
+  await expect(inspector).toContainText('No VRM animation is playing');
+  await expect.poll(rings).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('opt-in: pubchar shows three hints, the orthographic binding and the default_view star', async ({ page }) => {
   test.skip(!process.env.KHR_BROWSER_LARGE_SAMPLES, 'set KHR_BROWSER_LARGE_SAMPLES=1 (large sample download or fetch-samples)');
   await page.goto(`${viewer}/?sample=pubchar&debug=cameras`);

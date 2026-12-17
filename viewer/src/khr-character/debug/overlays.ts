@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
 import { SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
-import { nearestMappedAncestors, unmappedSkinJoints } from './skeleton.ts';
+import { nearestMappedAncestors, retargetChain, unmappedSkinJoints, type RetargetActivity } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
 import { classifyBindingTarget } from './expressions.ts';
 import type { KHRCharacterExpressionManager } from '../expressions/KHRCharacterExpressionManager.ts';
@@ -231,5 +231,47 @@ export function skeletonRolesOverlay(ctx: DebugContext, setId: string, labels: b
       segments.geometry.attributes.position.needsUpdate = true;
     },
     dispose() { dot.dispose(); disposeGroup(group); },
+  };
+}
+
+const RING_SEGMENTS = 32;
+function ringGeometry(dashed: boolean): THREE.BufferGeometry {
+  const points: number[] = [];
+  for (let i = 0; i < RING_SEGMENTS; i += dashed ? 2 : 1) {
+    const a = (i / RING_SEGMENTS) * Math.PI * 2, b = ((i + 1) / RING_SEGMENTS) * Math.PI * 2;
+    points.push(Math.cos(a), Math.sin(a), 0, Math.cos(b), Math.sin(b), 0);
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+}
+
+/** T-D4: a ring on every role the host's retarget drives right now; grey dashed rings on roles it skips by choice. */
+export function retargetRingsOverlay(ctx: DebugContext, activity: RetargetActivity | null): Overlay {
+  const group = new THREE.Group();
+  group.name = 'khrdbg-retarget-rings';
+  const set = ctx.retarget != null ? ctx.summary?.skeletonMappings.items.find((s) => s.set === ctx.retarget!.setId) : undefined;
+  const objects = nodeObjects(ctx);
+  const rings = activity != null && set != null ? retargetChain(set.set, set.roles, activity, ctx.retarget!).rings.filter((r) => objects.has(r.node)) : [];
+  const size = new THREE.Vector3();
+  if (ctx.gltf != null) new THREE.Box3().setFromObject(ctx.gltf.scene).getSize(size);
+  const radius = Math.max(0.01, size.y * 0.025);
+  const solid = ringGeometry(false), dashed = ringGeometry(true);
+  const drivenMaterial = lineMaterial(DERIVED_COLOUR), skippedMaterial = lineMaterial(ABSENT_COLOUR, 0.8);
+  const items = rings.map((r) => {
+    const line = new THREE.LineSegments(r.kind === 'driven' ? solid : dashed, r.kind === 'driven' ? drivenMaterial : skippedMaterial);
+    line.renderOrder = ORDER;
+    line.scale.setScalar(r.kind === 'driven' ? radius : radius * 1.3);
+    line.userData.khrdbgRing = r;
+    group.add(line);
+    return { line, object: objects.get(r.node)! };
+  });
+  return {
+    group,
+    update() {
+      for (const { line, object } of items) {
+        object.getWorldPosition(line.position);
+        if (ctx.camera != null) line.quaternion.copy(ctx.camera.quaternion);
+      }
+    },
+    dispose() { solid.dispose(); dashed.dispose(); disposeGroup(group); },
   };
 }

@@ -15,8 +15,8 @@ import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
 import { camerasPanel } from './panels/camerasPanel.ts';
 import { skeletonPanel } from './panels/skeletonPanel.ts';
-import { bindingsOverlay, cameraFrustaOverlay, fileLabelsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
-import type { RetargetPolicy } from './skeleton.ts';
+import { bindingsOverlay, cameraFrustaOverlay, fileLabelsOverlay, retargetRingsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import type { RetargetActivity, RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
   /** A GLTFLoader result with the KHR_character plugins registered; its parser JSON is the FILE layer. */
@@ -57,6 +57,8 @@ export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
   onBackToOrbit?: DebugHooks['onBackToOrbit'];
   /** The host's retarget adapter, so the Skel tab can say which roles it uses or skips. */
   retarget?: RetargetPolicy & { restFromTPose: boolean };
+  /** What that adapter plays now; later changes go through setRetargetActivity. */
+  retargetActivity?: RetargetActivity | null;
   /** Viewport overlays to start with; `topics` also turns on the overlay of a tab it names. */
   overlays?: Partial<Record<OverlayName, boolean>>;
 }
@@ -74,6 +76,8 @@ export interface KHRCharacterDebug {
   setLayers(cls: DebugClass | null): void;
   showTab(id: string): void;
   setOverlay(name: OverlayName, on: boolean): void;
+  /** Tell the Skel tab and the retarget rings what the host's retarget plays now (null: nothing). */
+  setRetargetActivity(activity: RetargetActivity | null): void;
   /** Point the tools at another file (a new load) without rebuilding the drawer. */
   setSource(source: KHRCharacterDebugSource): void;
   dispose(): void;
@@ -92,7 +96,9 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     skeleton: options.overlays?.skeleton ?? options.topics?.includes('skeleton') ?? false,
     fileLabels: options.overlays?.fileLabels ?? false,
     bindings: options.overlays?.bindings ?? false,
+    retarget: options.overlays?.retarget ?? options.topics?.includes('skeleton') ?? false,
   };
+  let retargetActivity = options.retargetActivity ?? null;
   let bindingExpression = 0;
   const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
   const skeleton = { set: null as string | null, labels: false };
@@ -101,7 +107,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     delete overlayObjects[name];
     if (!overlayOn[name] || !enabled || hidden || options.scene == null || ctx?.gltf == null) return;
     const overlay = name === 'cameras' ? cameraFrustaOverlay(ctx) : name === 'fileLabels' ? fileLabelsOverlay(ctx)
-      : name === 'bindings' ? bindingsOverlay(ctx, bindingExpression)
+      : name === 'bindings' ? bindingsOverlay(ctx, bindingExpression) : name === 'retarget' ? retargetRingsOverlay(ctx, retargetActivity)
       : skeletonRolesOverlay(ctx, skeleton.set ?? ctx.summary?.skeletonMappings.items[0]?.set ?? '', skeleton.labels);
     options.scene.add(overlay.group);
     overlay.update();
@@ -145,7 +151,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       loadError: source.loadError, hostPolicies: options.hostPolicies ?? [], facts,
       fileName: source.fileName ?? null, scene: options.scene ?? null, camera: options.camera ?? null,
       hooks: { onDriverModeChange: options.onDriverModeChange, onLookThrough: options.onLookThrough, onBackToOrbit: options.onBackToOrbit },
-      retarget: options.retarget ?? null, overlays,
+      retarget: options.retarget ?? null, retargetActivity, overlays,
     };
   }
 
@@ -205,6 +211,13 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     },
     setHidden(value) { hidden = value; element.hidden = legend.element.hidden = !enabled || hidden; rebuildOverlays(); },
     setOverlay: (name, on) => overlays.set(name, on),
+    setRetargetActivity(activity) {
+      retargetActivity = activity;
+      ctx.retargetActivity = activity;
+      buildOverlay('retarget');
+      built.delete('skeleton');
+      if (active === 'skeleton') renderBody();
+    },
     setLayers(cls) {
       for (const root of [element, legend.element]) {
         if (cls == null) root.removeAttribute('data-khrdbg-focus'); else root.setAttribute('data-khrdbg-focus', cls);

@@ -38,7 +38,7 @@ import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character
 import { SamplePicker } from './ui/samplePicker';
 import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
-import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName } from './khr-character/debug/index';
+import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
 import { debugKeyAction, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
 
 // == basic Three.js stuff =========================================================================
@@ -248,6 +248,7 @@ function playVRMAnimation() {
   if (currentAnimationMixer != null) {
     currentAnimationMixer.stopAllAction();
   }
+  setRetargetActivity(null);
 
   // play new animation, if both character and animation are available
   if (currentVRMAnimation != null) {
@@ -259,6 +260,9 @@ function playVRMAnimation() {
     const humanoidTracks = createKHRCharacterHumanoidAnimationTracks(currentVRMAnimation, currentVRMHumanoidRestPose);
     const clip = new THREE.AnimationClip('Clip', currentVRMAnimation.duration, [...humanoidTracks.translation.values(), ...humanoidTracks.rotation.values()]);
     currentAnimationMixer.clipAction(clip).play();
+    const tracks = [...humanoidTracks.rotation, ...humanoidTracks.translation].map(([bone, track]) => ({ bone, track: track.name }));
+    const sourceBones = [...new Set([...currentVRMAnimation.humanoidTracks.rotation.keys(), ...currentVRMAnimation.humanoidTracks.translation.keys()])];
+    setRetargetActivity({ clip: paramsSkeleton.vrmAnimation, sourceBones, tracks });
   }
 }
 
@@ -429,7 +433,13 @@ let debug: KHRCharacterDebug | null = null;
 let debugSource: KHRCharacterDebugSource | null = null;
 let debugHidden = false;
 let guiDebug: GUI | null = null;
-const paramsDebugOverlays: Record<OverlayName, boolean> = { cameras: false, skeleton: false, fileLabels: false, bindings: false };
+const paramsDebugOverlays: Record<OverlayName, boolean> = { cameras: false, skeleton: false, fileLabels: false, bindings: false, retarget: false };
+let retargetActivity: RetargetActivity | null = null;
+
+function setRetargetActivity(activity: RetargetActivity | null): void {
+  retargetActivity = activity;
+  debug?.setRetargetActivity(activity);
+}
 
 function setDebugSource(source: KHRCharacterDebugSource): void {
   debugSource = source;
@@ -463,7 +473,7 @@ function setDebugMode(enabled: boolean): void {
       onDriverModeChange: (mode) => setNativeSlidersEnabled(mode === 'direct'),
       onLookThrough: lookThroughHint,
       onBackToOrbit: backToOrbit,
-      retarget: { ...viewerRetarget, restFromTPose: true },
+      retarget: { ...viewerRetarget, restFromTPose: true }, retargetActivity,
       onOverlayChange: (name, on) => { paramsDebugOverlays[name] = on; for (const c of guiDebug?.controllers ?? []) c.updateDisplay(); },
     });
     guiDebug = gui.addFolder('Debug');
@@ -471,8 +481,9 @@ function setDebugMode(enabled: boolean): void {
     guiDebug.add(paramsDebugOverlays, 'skeleton').name('Skeleton roles').onChange((on: boolean) => debug?.setOverlay('skeleton', on));
     guiDebug.add(paramsDebugOverlays, 'fileLabels').name('File labels').onChange((on: boolean) => debug?.setOverlay('fileLabels', on));
     guiDebug.add(paramsDebugOverlays, 'bindings').name('Expression bindings').onChange((on: boolean) => debug?.setOverlay('bindings', on));
+    guiDebug.add(paramsDebugOverlays, 'retarget').name('Retarget rings').onChange((on: boolean) => debug?.setOverlay('retarget', on));
     paramsDebugOverlays.cameras = viewerParams.debug.topics.includes('cameras');
-    paramsDebugOverlays.skeleton = viewerParams.debug.topics.includes('skeleton');
+    paramsDebugOverlays.skeleton = paramsDebugOverlays.retarget = viewerParams.debug.topics.includes('skeleton');
     for (const c of guiDebug.controllers) c.updateDisplay();
   }
   debug?.setEnabled(enabled);

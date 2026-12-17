@@ -4,7 +4,7 @@ import type { FileCheck } from '../checks.ts';
 import type { DiagnosticRow } from '../diagnostics.ts';
 import type { PolicyRow } from '../policy.ts';
 import type { FileSummary } from '../semantics/fileSummary.ts';
-import type { RetargetPolicy } from '../skeleton.ts';
+import type { RetargetActivity, RetargetPolicy } from '../skeleton.ts';
 import type { DebugTool } from '../tokens.ts';
 
 export interface DebugFact { label: string; value: string }
@@ -25,10 +25,12 @@ export interface DebugContext {
   camera: THREE.Camera | null;
   hooks: DebugHooks;
   retarget: (RetargetPolicy & { restFromTPose: boolean }) | null;
+  /** What the host's retarget plays now, if anything. */
+  retargetActivity: RetargetActivity | null;
   overlays: OverlayControl;
 }
 
-export type OverlayName = 'cameras' | 'skeleton' | 'fileLabels' | 'bindings';
+export type OverlayName = 'cameras' | 'skeleton' | 'fileLabels' | 'bindings' | 'retarget';
 export interface OverlayControl {
   isOn(name: OverlayName): boolean;
   set(name: OverlayName, on: boolean): void;

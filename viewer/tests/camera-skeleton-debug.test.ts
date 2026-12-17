@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import {
   cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, nearestMappedAncestors, recommendedDefaultView,
-  retargetRows, summarizeFile, unmappedSkinJoints,
+  retargetChain, retargetRows, summarizeFile, unmappedSkinJoints,
 } from '../src/khr-character/debug/index.ts';
 import { viewerRetarget } from '../src/viewerDebug.ts';
 
@@ -64,4 +64,21 @@ test('retarget rows: used, skipped by viewer policy, or refused; other sets are 
   assert.ok(rows.missingRequired.includes('spine'));
   assert.equal(rows.refused, true);
   assert.equal(retargetRows('unity_humanoid_v1', roles, viewerRetarget).readBySet, false);
+});
+
+test('retarget chain: VRMA bone → KHR role → node → track, with skipped and unmapped bones', () => {
+  const roles = [{ role: 'hips', node: 0 }, { role: 'spine', node: 1 }, { role: 'leftEye', node: 5 }, { role: 'jaw', node: 6 }];
+  const activity = {
+    clip: 'smartphone', sourceBones: ['hips', 'spine', 'leftEye', 'chest'],
+    tracks: [{ bone: 'hips', track: 'Hips.quaternion' }, { bone: 'hips', track: 'Hips.position' }, { bone: 'spine', track: 'Spine.quaternion' }],
+  };
+  const chain = retargetChain('vrm1_humanoid', roles, activity, viewerRetarget);
+  assert.deepEqual(chain.rows.map((r) => [r.bone, r.role, r.node, r.status, r.tracks]), [
+    ['hips', 'hips', 0, 'driven', ['Hips.quaternion', 'Hips.position']],
+    ['spine', 'spine', 1, 'driven', ['Spine.quaternion']],
+    ['leftEye', 'leftEye', 5, 'skipped', []],
+    ['chest', null, null, 'no role', []],
+  ]);
+  assert.deepEqual(chain.rings, [{ node: 0, role: 'hips', kind: 'driven' }, { node: 1, role: 'spine', kind: 'driven' }, { node: 5, role: 'leftEye', kind: 'skipped' }, { node: 6, role: 'jaw', kind: 'skipped' }]);
+  assert.deepEqual(retargetChain('unity_humanoid_v1', roles, activity, viewerRetarget), { rows: [], rings: [] });
 });

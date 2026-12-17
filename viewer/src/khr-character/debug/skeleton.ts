@@ -35,3 +35,25 @@ export function retargetRows(setId: string, roles: ReadonlyArray<{ role: string;
     refused: missingRequired.length > 0,
   };
 }
+
+/** What the host's retarget is playing right now: the clip's humanoid bones and the three.js track it made for each. */
+export interface RetargetActivity { clip: string; sourceBones: readonly string[]; tracks: ReadonlyArray<{ bone: string; track: string }> }
+export interface RetargetChainRow { bone: string; role: string | null; node: number | null; status: 'driven' | 'skipped' | 'no role' | 'no track'; tracks: string[] }
+export interface RetargetRing { node: number; role: string; kind: 'driven' | 'skipped' }
+
+/** Clip bone → role in the set the host reads → node → track; empty for any other set. */
+export function retargetChain(setId: string, roles: ReadonlyArray<{ role: string; node: number | null }>, activity: RetargetActivity, policy: RetargetPolicy):
+  { rows: RetargetChainRow[]; rings: RetargetRing[] } {
+  if (setId !== policy.setId) return { rows: [], rings: [] };
+  const rows = activity.sourceBones.map((bone): RetargetChainRow => {
+    const role = roles.find((r) => r.role === bone);
+    const tracks = activity.tracks.filter((t) => t.bone === bone).map((t) => t.track);
+    const status = policy.skipped.includes(bone) ? 'skipped' : role == null ? 'no role' : tracks.length > 0 ? 'driven' : 'no track';
+    return { bone, role: role?.role ?? null, node: role?.node ?? null, status, tracks };
+  });
+  const driven = new Set(rows.filter((r) => r.status === 'driven').map((r) => r.role));
+  const rings = roles.flatMap((r): RetargetRing[] => r.node == null ? []
+    : driven.has(r.role) ? [{ node: r.node, role: r.role, kind: 'driven' }]
+      : policy.skipped.includes(r.role) ? [{ node: r.node, role: r.role, kind: 'skipped' }] : []);
+  return { rows, rings };
+}

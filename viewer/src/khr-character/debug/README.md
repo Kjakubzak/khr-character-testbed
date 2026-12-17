@@ -30,8 +30,11 @@ live `v = u·(1 − clamp(Σ))` lines, the mapping fan-out with `mappedNative`, 
 morph index, glTF extras name and three.js influence), **Skel** (each mapping set's role → node table, the objects
 three.js made, the host's retarget choices, skin joints with no role) and **Cam** (every camera hint with its file
 projection, the three.js binding, an audit of `camera` vs `node.camera`, the subject point and the recommended
-`default_view`). Two viewport overlays draw role dots with segments to the nearest mapped ancestor, and each hint's
-file projection at its initial frame with its subject point. Click a legend chip to dim every other class.
+`default_view`; while the host's retarget plays a clip, each clip bone → role → node → object → track). Viewport
+overlays draw role dots with segments to the nearest mapped ancestor; each hint's file projection at its initial frame
+with its subject point; a FILE label on every node that carries KHR data; the meshes, joints and texture slots the
+selected expression drives; and rings on the roles the retarget drives (grey dashed on roles it skips). Click a legend
+chip to dim every other class.
 
 `summarizeFile(json)` builds the FILE and SPEC-CALC sections of the shared `khr-character-semantics/1` snapshot
 (`khr-character-semantics-1.schema.json`); its output equals the reference goldens in `tests/fixtures/semantics/`.
@@ -57,7 +60,7 @@ Create it only when the user asks for it; until then nothing is built.
 ## API
 
 `createKHRCharacterDebug(options)` returns `{ element, legendElement, enabled, update(dt), setEnabled(on),
-setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setSource(source), dispose() }`.
+setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setRetargetActivity(activity | null), setSource(source), dispose() }`.
 
 | Option | Purpose |
 |---|---|
@@ -73,7 +76,8 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), set
 | `topics` | Tabs and overlays to open first (`policy`, `file`, `diagnostics`, `expressions`, `skeleton`, `cameras`) |
 | `onLookThrough`, `onBackToOrbit` | Let the Cam tab render through a hint; the host decides fitting, near/far and orbit |
 | `retarget` | The host's retarget adapter `{ setId, skipped, required, label, restFromTPose }` for the Skel tab |
-| `overlays` | `{ cameras, skeleton }` overlays to start with (also turned on by `topics`) |
+| `retargetActivity` | What the adapter plays now, `{ clip, sourceBones, tracks: [{ bone, track }] }`; later changes go through `setRetargetActivity` |
+| `overlays` | `{ cameras, skeleton, fileLabels, bindings, retarget }` overlays to start with (`topics` turns on a tab's own) |
 | `onOverlayChange` | Told when an overlay is switched from inside the inspector |
 | `onDriverModeChange` | Called with `'mapped'` when the Expr tab drives a mapping set and `'direct'` when it hands back, so the host can disable its own sliders |
 | `legendHint` | Key help shown in the legend |
@@ -82,5 +86,6 @@ Pure exports: `summarizeFile`, `animationPartition`, `fileChecks`, `classifyLoad
 `largestMorphTargetCount`, `libraryPolicyRows`, `cameraHintDisplayName`, `nodeHintDisplayName`,
 `primitiveHintDisplayName`, `suppressionTerms`, `suppressionGraph`, `mappingFanOut`, `compositionClass`,
 `movedComponents`, `cameraHintAudit`, `recommendedDefaultView`, `describeProjection`, `frustumOutline`,
-`isStandardCameraRole`, `nearestMappedAncestors`, `unmappedSkinJoints`, `retargetRows`, `legendItems`, `badgeText`,
+`isStandardCameraRole`, `nearestMappedAncestors`, `unmappedSkinJoints`, `retargetRows`, `retargetChain`,
+`fileLabelTargets`, `classifyBindingTarget`, `legendItems`, `badgeText`,
 `DEBUG_TOKENS`.

@@ -1,8 +1,26 @@
-import { retargetRows } from '../skeleton.ts';
-import { unmappedSkinJoints } from '../skeleton.ts';
+import { retargetChain, retargetRows, unmappedSkinJoints, type RetargetChainRow } from '../skeleton.ts';
 import { nodeObjects } from '../overlays.ts';
 import { badge, h, item, mono, muted, ref, section, table } from '../ui/dom.ts';
+import type { DebugClass } from '../tokens.ts';
 import type { DebugContext, DebugPanel } from './context.ts';
+
+const CHAIN_CLASS: Record<RetargetChainRow['status'], DebugClass> = { driven: 'derived', skipped: 'policy', 'no role': 'absent', 'no track': 'warning' };
+
+/** Clip bone → role → node → three.js object → track, for the set the host's retarget reads. */
+function chainCard(ctx: DebugContext, set: { set: string; roles: Array<{ role: string; node: number | null }> }, objects: Map<number, { name: string }>): HTMLElement | null {
+  if (ctx.retarget == null || set.set !== ctx.retarget.setId) return null;
+  const activity = ctx.retargetActivity;
+  if (activity == null) return h('div', { class: 'khrdbg-chain' }, muted('No VRM animation is playing. Play one to follow each clip bone to its role, node and track.'));
+  const { rows } = retargetChain(set.set, set.roles, activity, ctx.retarget);
+  const count = (status: RetargetChainRow['status']) => rows.filter((r) => r.status === status).length;
+  return h('div', { class: 'khrdbg-chain' },
+    h('p', { class: 'khrdbg-what' }, `Playing ${activity.clip}: ${rows.length} clip bones · ${count('driven')} driven · ${count('skipped')} skipped · ${count('no role')} with no role. Rings in the viewport mark driven roles; grey dashed rings mark skipped ones.`),
+    table(['Clip bone', 'Role', 'Node', 'three.js object', 'Track', ''], rows.map((r) => [
+      r.bone, r.role ?? muted('—'), mono(r.node != null ? `#${r.node}` : '—'),
+      r.node != null ? (objects.get(r.node)?.name ?? muted('no object')) : muted('—'),
+      r.tracks.length > 0 ? h('span', {}, ...r.tracks.map((track) => mono(track))) : muted('—'),
+      badge(CHAIN_CLASS[r.status], ctx.tool, r.status)]), { compact: true, cls: rows.map((r) => CHAIN_CLASS[r.status]) }));
+}
 
 /** T-D4: role → node per mapping set (FILE), the objects three.js made, and the host's retarget choices. */
 export const skeletonPanel = (): DebugPanel => ({
@@ -20,6 +38,7 @@ export const skeletonPanel = (): DebugPanel => ({
       ...sets.map((s) => h('option', { value: s.set, selected: s.set === active }, `${s.set} · ${s.roles.length} roles`)));
     const overlay = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('skeleton')) }, 'Roles in the viewport');
     const labels = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(state.labels) }, 'Role labels');
+    const rings = ctx.retarget == null ? null : h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('retarget')) }, 'Retarget rings');
     const content = h('div', {});
     const render = () => {
       const set = sets.find((s) => s.set === active)!;
@@ -36,6 +55,7 @@ export const skeletonPanel = (): DebugPanel => ({
         item('host', t, 'The spec defines no retargeting; everything in this card is the host\'s adapter.', undefined, ['SK:129', 'RP:142']));
       content.replaceChildren(
         card ?? muted('This host reports no retarget adapter.'),
+        chainCard(ctx, set, objects) ?? '',
         h('div', { style: 'height:8px' }),
         table(['Role', 'Node', 'node.name', 'three.js', 'Retarget'], set.roles.map((r, i) => {
           const object = r.node != null ? objects.get(r.node) : undefined;
@@ -50,6 +70,7 @@ export const skeletonPanel = (): DebugPanel => ({
     };
     select.addEventListener('change', () => { active = select.value; ctx.overlays.setSkeleton({ set: active }); render(); });
     overlay.addEventListener('click', () => { const on = !ctx.overlays.isOn('skeleton'); ctx.overlays.set('skeleton', on); overlay.setAttribute('aria-pressed', String(on)); });
+    rings?.addEventListener('click', () => { const on = !ctx.overlays.isOn('retarget'); ctx.overlays.set('retarget', on); rings.setAttribute('aria-pressed', String(on)); });
     labels.addEventListener('click', () => {
       const on = labels.getAttribute('aria-pressed') !== 'true';
       labels.setAttribute('aria-pressed', String(on));
@@ -59,6 +80,6 @@ export const skeletonPanel = (): DebugPanel => ({
     ctx.overlays.setSkeleton({ set: active });
     render();
     return section('Skeleton mapping', 'What this is: each set\'s role → node table from the file (SK:41), the objects three.js made, and the host\'s retarget choices. Names are labels; identity is the node index.',
-      h('div', { class: 'khrdbg-toolbar' }, badge('file', t), select, overlay, labels), content, h('div', { class: 'khrdbg-item-refs' }, ref('blue dots: mapped nodes; grey: skin joints with no role')));
+      h('div', { class: 'khrdbg-toolbar' }, badge('file', t), select, overlay, labels, rings), content, h('div', { class: 'khrdbg-item-refs' }, ref('blue dots: mapped nodes; grey: skin joints with no role')));
   },
 });
