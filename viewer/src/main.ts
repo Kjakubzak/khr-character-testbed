@@ -29,7 +29,7 @@ import { KHRNodeLookatTargetHelper } from './khr-character/lookat-target/KHRNode
 import catalog from './samples/catalog.json' with { type: 'json' };
 import tokens from './khr-character/debug/tokens.json' with { type: 'json' };
 import { findSampleByHash, listSamples, type SampleEntry } from './samples/catalog';
-import { canHash, createLoadSequencer, isAbortError, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
+import { canHash, createExclusiveQueue, createLoadSequencer, isAbortError, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
 import { parseViewerParams } from './viewerParams';
 import { conformanceEntries } from './samples/conformance';
 import conformanceSource from '../tests/fixtures/conformance/SOURCE.json' with { type: 'json' };
@@ -38,7 +38,7 @@ import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character
 import { SamplePicker } from './ui/samplePicker';
 import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
-import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
+import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LoadMessage, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
 import { debugKeyAction, deviceFacts, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
 import { fitOrbit } from './viewerFraming';
 
@@ -168,14 +168,10 @@ const SMARTPHONE_CREDIT: ExtraCredit = {
   href: 'https://booth.pm/ja/items/5527394',
 };
 const vrmAnimationController = guiSkeletons.add(paramsSkeleton, 'vrmAnimation', [ 'none', 'smartphone' ]).onChange((value) => {
-  if (value === 'none') {
-    currentVRMAnimation = null;
-    playVRMAnimation();
-    credits.setExtra([]);
-  } else if (value === 'smartphone') {
-    stopClip();
-    credits.setExtra([SMARTPHONE_CREDIT]);
-    handleLoadGLTF(smartphoneVrma);
+  if (value === 'smartphone') {
+    loadVRMAnimation(smartphoneVrma, 'smartphone', [SMARTPHONE_CREDIT]).catch((error) => console.error(error));
+  } else {
+    stopVRMAnimation();
   }
 });
 
@@ -271,6 +267,7 @@ let currentExpressionManager: KHRCharacterExpressionManager | null = null;
 let currentLookat: VRMCCharacterExpressionLookat | null = null;
 let currentVRMHumanoidRestPose: KHRCharacterVRMHumanoidRestPose | null = null;
 let currentVRMAnimation: VRMAnimation | null = null;
+let currentVRMAnimationName: string | null = null;
 let currentAnimationMixer: THREE.AnimationMixer | null = null;
 let currentCameraHints: KHRNodeCameraHint[] | null = null;
 let currentNodeVisibilityHint: KHRNodeVisibilityHint | null = null;
@@ -298,14 +295,14 @@ function playVRMAnimation() {
     currentAnimationMixer.clipAction(clip).play();
     const tracks = [...humanoidTracks.rotation, ...humanoidTracks.translation].map(([bone, track]) => ({ bone, track: track.name }));
     const sourceBones = [...new Set([...currentVRMAnimation.humanoidTracks.rotation.keys(), ...currentVRMAnimation.humanoidTracks.translation.keys()])];
-    setRetargetActivity({ clip: paramsSkeleton.vrmAnimation, sourceBones, tracks });
+    setRetargetActivity({ clip: currentVRMAnimationName ?? 'VRM animation', sourceBones, tracks });
   }
 }
 
-type LoadOutcome = 'character' | 'animation' | 'stale';
+type LoadOutcome = 'character' | 'stale';
 
-/** Loads a character or a VRM animation. A load that a newer one superseded is disposed without touching the scene. */
-async function handleLoadGLTF(url: string, isCurrent: () => boolean = () => true): Promise<LoadOutcome> {
+/** Loads a character. A load that a newer one superseded is disposed without touching the scene. */
+async function handleLoadGLTF(url: string, isCurrent: () => boolean): Promise<LoadOutcome> {
   const {
     gltf,
     skeletonMapping,
@@ -319,73 +316,67 @@ async function handleLoadGLTF(url: string, isCurrent: () => boolean = () => true
     vrmAnimations,
   } = await loadGLTF(url);
 
+  if (vrmAnimations != null) throw new Error('This file is a VRM animation, not a character.');
   if (!isCurrent()) {
-    if (vrmAnimations == null) VRMUtils.deepDispose(gltf.scene);
+    VRMUtils.deepDispose(gltf.scene);
     return 'stale';
   }
 
-  // when loaded GLTF is animation, skip setting character stuff
-  if (vrmAnimations != null) {
-    currentVRMAnimation = vrmAnimations[0];
-  } else {
-    // when loaded GLTF is character
-
-    // dispose current resources
-    if (currentGLTF != null) {
-      scene.remove(currentGLTF.scene);
-      VRMUtils.deepDispose(currentGLTF.scene);
-    }
-
-    if (currentSkeletonMappingHelper != null) {
-      currentSkeletonMappingHelper.dispose();
-    }
-
-    if (currentLookatTargetHelper != null) {
-      scene.remove(currentLookatTargetHelper);
-      currentLookatTargetHelper.dispose();
-      currentLookatTargetHelper = null;
-    }
-
-    // assign new resources
-    currentGLTF = gltf;
-    currentSkeletonMappingHelper = skeletonMapping != null
-      ? new KHRCharacterSkeletonMappingHelper(skeletonMapping)
-      : null;
-    currentExpressionManager = expressionManager ?? null;
-    currentLookat = lookat ?? null;
-    currentReferencePoses = referencePoses ?? null;
-    // When the asset tags a t_pose, VRM animation retargeting reads its rest data from that
-    // resolved reference pose instead of the live node state.
-    const tPose = currentReferencePoses?.find((pose) => pose.poseType === 't_pose');
-    currentVRMHumanoidRestPose = skeletonMapping != null
-      ? (tPose != null
-        ? tPose.withPose(() => createKHRCharacterVRMHumanoidRestPose(skeletonMapping))
-        : createKHRCharacterVRMHumanoidRestPose(skeletonMapping))
-      : null;
-    currentAnimationMixer = currentVRMHumanoidRestPose != null
-      ? new THREE.AnimationMixer(gltf.scene)
-      : null;
-    currentCameraHints = cameraHints ?? null;
-    currentNodeVisibilityHint = nodeVisibilityHint ?? null;
-    currentMeshPrimitiveVisibilityHint = meshPrimitiveVisibilityHint ?? null;
-    currentLookatTargets = lookatTargets ?? null;
-    if (currentLookatTargets != null && currentLookatTargets.length > 0) {
-      currentLookatTargetHelper = new KHRNodeLookatTargetHelper(currentLookatTargets);
-      scene.add(currentLookatTargetHelper);
-    }
-
-    // setup GUI
-    setupExpressionsGUI();
-    setupReferencePoseGUI();
-    updateVisibility();
-    updateSkeletonMappingHelperVisibility();
-
-    // add the gltf root to the scene
-    scene.add(gltf.scene);
+  // dispose current resources
+  if (currentGLTF != null) {
+    scene.remove(currentGLTF.scene);
+    VRMUtils.deepDispose(currentGLTF.scene);
   }
 
+  if (currentSkeletonMappingHelper != null) {
+    currentSkeletonMappingHelper.dispose();
+  }
+
+  if (currentLookatTargetHelper != null) {
+    scene.remove(currentLookatTargetHelper);
+    currentLookatTargetHelper.dispose();
+    currentLookatTargetHelper = null;
+  }
+
+  // assign new resources
+  currentGLTF = gltf;
+  currentSkeletonMappingHelper = skeletonMapping != null
+    ? new KHRCharacterSkeletonMappingHelper(skeletonMapping)
+    : null;
+  currentExpressionManager = expressionManager ?? null;
+  currentLookat = lookat ?? null;
+  currentReferencePoses = referencePoses ?? null;
+  // When the asset tags a t_pose, VRM animation retargeting reads its rest data from that
+  // resolved reference pose instead of the live node state.
+  const tPose = currentReferencePoses?.find((pose) => pose.poseType === 't_pose');
+  currentVRMHumanoidRestPose = skeletonMapping != null
+    ? (tPose != null
+      ? tPose.withPose(() => createKHRCharacterVRMHumanoidRestPose(skeletonMapping))
+      : createKHRCharacterVRMHumanoidRestPose(skeletonMapping))
+    : null;
+  currentAnimationMixer = currentVRMHumanoidRestPose != null
+    ? new THREE.AnimationMixer(gltf.scene)
+    : null;
+  currentCameraHints = cameraHints ?? null;
+  currentNodeVisibilityHint = nodeVisibilityHint ?? null;
+  currentMeshPrimitiveVisibilityHint = meshPrimitiveVisibilityHint ?? null;
+  currentLookatTargets = lookatTargets ?? null;
+  if (currentLookatTargets != null && currentLookatTargets.length > 0) {
+    currentLookatTargetHelper = new KHRNodeLookatTargetHelper(currentLookatTargets);
+    scene.add(currentLookatTargetHelper);
+  }
+
+  // setup GUI
+  setupExpressionsGUI();
+  setupReferencePoseGUI();
+  updateVisibility();
+  updateSkeletonMappingHelperVisibility();
+
+  // add the gltf root to the scene
+  scene.add(gltf.scene);
+
   playVRMAnimation();
-  return vrmAnimations != null ? 'animation' : 'character';
+  return 'character';
 }
 
 // == samples, credits and embedded clips ==========================================================
@@ -430,37 +421,71 @@ clipSelect.addEventListener('change', () => {
   const index = clipSelect.value === '' ? null : Number(clipSelect.value);
   const clip = index != null ? currentGLTF?.animations[index] : undefined;
   if (clip == null || clipMixer == null) { credits.setActiveClips([]); return; }
-  if (paramsSkeleton.vrmAnimation !== 'none') {
-    paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay();
-    currentVRMAnimation = null; playVRMAnimation(); credits.setExtra([]);
-  }
+  stopVRMAnimation();
   clipMixer.clipAction(clip).play();
   credits.setActiveClips([clip.name]);
 });
+
+// One parse at a time, so each console capture holds only its own load's warnings.
+const parses = createExclusiveQueue();
+const animationLoads = createLoadSequencer();
+let characterLoading = false;
+let loadedSampleId = 'dropped';
+
+function isVRMAnimationFile(json: Record<string, any> | null): boolean {
+  return json?.extensions?.VRMC_vrm_animation != null;
+}
 
 async function loadCharacterBytes(bytes: Uint8Array, name: string, sha256: string | null, isCurrent: () => boolean): Promise<LoadOutcome> {
   const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
   let json: Record<string, any> | null = null;
   try { json = parseGltfJson(bytes); } catch { json = null; }
   try {
-    const { result: outcome, messages, error } = await captureConsole(() => handleLoadGLTF(url, isCurrent));
-    if (!isCurrent()) return 'stale';
+    const captured = await parses.run(() => captureConsole(() => handleLoadGLTF(url, isCurrent)), isCurrent);
+    if (captured === 'stale' || captured.result === 'stale' || !isCurrent()) return 'stale';
+    const { messages, error } = captured;
     if (error != null) {
-      if (json?.extensions?.VRMC_vrm_animation == null) setDebugSource({ gltf: null, json, fileName: name, sha256, messages, loadError: error });
+      setDebugSource({ gltf: null, json, fileName: name, sha256, messages, loadError: error });
       throw error;
     }
-    if (outcome === 'character') {
-      currentGLTF!.scene.userData.khrViewerFile = name;
-      currentSummary = json != null ? summarizeFile(json, { name, sha256 }) : null;
-      setupClipSelect();
-      setDebugSource({ gltf: currentGLTF, json, fileName: name, sha256, messages });
-    } else if (debugSource != null) {
-      setDebugSource({ ...debugSource, messages: [...(debugSource.messages ?? []), ...messages] });
-    }
-    return outcome!;
+    currentGLTF!.scene.userData.khrViewerFile = name;
+    currentSummary = json != null ? summarizeFile(json, { name, sha256 }) : null;
+    setupClipSelect();
+    setDebugSource({ gltf: currentGLTF, json, fileName: name, sha256, messages });
+    return 'character';
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function appendDebugMessages(messages: LoadMessage[]): void {
+  if (debugSource != null && messages.length > 0) setDebugSource({ ...debugSource, messages: [...(debugSource.messages ?? []), ...messages] });
+}
+
+/** The dropdown clip or a dropped .vrma; a newer pick, 'none' or an embedded clip supersedes it. Resolves false when superseded. */
+async function loadVRMAnimation(url: string, name: string, extra: ExtraCredit[]): Promise<boolean> {
+  const load = animationLoads.begin();
+  const captured = await parses.run(() => captureConsole(() => loadGLTF(url)), load.isCurrent);
+  if (captured === 'stale' || !load.isCurrent()) return false;
+  if (captured.error != null) { appendDebugMessages(captured.messages); throw captured.error; }
+  const animation = captured.result?.vrmAnimations?.[0];
+  if (animation == null) throw new Error(`${name} is not a VRM animation`);
+  stopClip();
+  currentVRMAnimation = animation;
+  currentVRMAnimationName = name;
+  credits.setExtra(extra);
+  const played = await captureConsole(async () => playVRMAnimation());
+  appendDebugMessages([...captured.messages, ...played.messages]);
+  return true;
+}
+
+function stopVRMAnimation(): void {
+  animationLoads.begin();
+  if (paramsSkeleton.vrmAnimation !== 'none') { paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay(); }
+  currentVRMAnimation = null;
+  currentVRMAnimationName = null;
+  playVRMAnimation();
+  credits.setExtra([]);
 }
 
 // == Debug mode: the reusable KHR_character debug module, mounted by this viewer ==================
@@ -545,6 +570,7 @@ window.addEventListener('keydown', (event) => {
 
 async function loadSampleEntry(entry: SampleEntry): Promise<void> {
   const load = loads.begin();
+  characterLoading = true;
   picker.show(entry, entry.features);
   picker.setStatus('busy', `Loading ${entry.title}…`);
   picker.setProgress(0, entry.bytes ?? 0);
@@ -559,9 +585,12 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
     if (entry.features == null && currentSummary != null) picker.show(entry, sampleFeatures(currentSummary));
     const where = loaded.origin === 'remote' ? 'pinned testbed URL' : loaded.origin === 'bundled' ? 'bundled' : 'served locally';
     picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`, entry.id);
+    loadedSampleId = entry.id;
     setSampleParam(entry.id);
   } catch (error) {
     if (load.isCurrent() && !isAbortError(error)) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (load.isCurrent()) characterLoading = false;
   }
 }
 
@@ -616,7 +645,7 @@ function updateSkeletonMappingHelperVisibility() {
 
 // == animation loop ===============================================================================
 // Read-only handle for tests and the browser console.
-const viewerHandle = { scene, camera, controls, THREE, frames: 0 };
+const viewerHandle = { scene, camera, controls, THREE, frames: 0, get vrmAnimation() { return currentVRMAnimation != null ? currentVRMAnimationName : null; } };
 (window as any).khrViewer = viewerHandle;
 
 const timer = new THREE.Timer();
@@ -658,32 +687,39 @@ renderer.setAnimationLoop(() => {
 });
 
 // == handle dnd ===================================================================================
-handleDragAndDrop(async (_url, file) => {
+// A dropped VRM animation joins the animation loads and leaves any character load running.
+handleDragAndDrop(async (url, file) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let json: Record<string, any> | null = null;
+  try { json = parseGltfJson(bytes); } catch { json = null; }
+  if (isVRMAnimationFile(json)) {
+    try {
+      const applied = await loadVRMAnimation(url, file.name, [{ text: `Motion: ${file.name}, provenance unknown` }]);
+      if (applied && !characterLoading) picker.setStatus('ok', `Ready · ${file.name} applied as a VRM animation`, loadedSampleId);
+    } catch (error) {
+      if (!characterLoading) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return;
+  }
   const load = loads.begin();
+  characterLoading = true;
   picker.setStatus('busy', `Loading ${file.name}…`);
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
     const sha256 = canHash() ? await sha256Hex(bytes) : null;
     if (!load.isCurrent()) return;
     const entry = sha256 != null ? findSampleByHash(catalogEntries, sha256) : undefined;
-    const outcome = await loadCharacterBytes(bytes, file.name, sha256, load.isCurrent);
-    if (outcome === 'stale') return;
-    if (outcome === 'animation') {
-      if (paramsSkeleton.vrmAnimation !== 'none') { paramsSkeleton.vrmAnimation = 'none'; vrmAnimationController.updateDisplay(); }
-      stopClip();
-      credits.setExtra([{ text: `Motion: ${file.name}, provenance unknown` }]);
-      picker.setStatus('ok', `Ready · ${file.name} applied as a VRM animation`, picker.select.value || 'dropped');
-      return;
-    }
+    if (await loadCharacterBytes(bytes, file.name, sha256, load.isCurrent) === 'stale') return;
     picker.show(entry ?? null, entry?.features ?? (currentSummary != null ? sampleFeatures(currentSummary) : null), file.name);
     frameSubject();
     credits.setFile(entry ?? null, file.name);
-    credits.setExtra([]);
     setSampleParam(entry?.id ?? null);
+    loadedSampleId = entry?.id ?? 'dropped';
     picker.setStatus('ok', entry != null ? `Ready · ${file.name} matches catalogue entry ${entry.id}`
-      : `Ready · ${file.name} · provenance unknown${sha256 == null ? ' (hash unavailable here)' : ''}`, entry?.id ?? 'dropped');
+      : `Ready · ${file.name} · provenance unknown${sha256 == null ? ' (hash unavailable here)' : ''}`, loadedSampleId);
   } catch (error) {
     if (load.isCurrent()) picker.setStatus('error', `Load failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (load.isCurrent()) characterLoading = false;
   }
 });
 
