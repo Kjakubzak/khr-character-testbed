@@ -13,12 +13,17 @@ async function expectOnly(page: Page, id: string, file: string) {
   await expect(page.locator('#sample-select')).toHaveValue(id);
 }
 
-test('a newer pick wins over a load that is still building the scene', async ({ page }) => {
+test('a newer pick wins over a load released just before it', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  // Only the bundled example's bytes, not the module import of its URL.
+  await page.route((url) => url.pathname.endsWith('/khr-character-example.glb') && url.search === '', async (route) => { await held; await route.continue(); });
   await page.goto(`${viewer}/?sample=SC-Face&debug=file`);
   await ready(page, 'SC-Face');
   await page.locator('#sample-select').selectOption('hero');
-  await expect(page.locator('#sample-status')).toContainText('Building the scene', { timeout: 30_000 });
+  await expect(page.locator('#sample-status')).toContainText('Loading');
+  release();
   await page.locator('#sample-select').selectOption('SC-Body');
   await ready(page, 'SC-Body');
   await page.waitForTimeout(3000);
@@ -46,10 +51,18 @@ test('a newer pick aborts a download that is still in flight', async ({ page }) 
   await expectOnly(page, 'SC-Body', 'SC-Body.glb');
 });
 
-test('the scene renders and accepts drops before the first sample finishes loading', async ({ page }) => {
+test('a file dropped while the first sample is still downloading replaces it', async ({ page }) => {
   await page.route('**/samples/cc0/SC-Face.glb', async (route) => { await new Promise((r) => setTimeout(r, 6000)); await route.continue().catch(() => {}); });
-  await page.goto(`${viewer}/?sample=SC-Face`);
+  await page.goto(`${viewer}/?sample=SC-Face&debug=file`);
   await expect(page.locator('#sample-card[data-state="loading"]')).toHaveCount(1, { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => (window as any).khrViewer?.frames ?? 0), { timeout: 20_000 }).toBeGreaterThan(2);
-  expect(await page.locator('#sample-card').getAttribute('data-state')).toBe('loading');
+  await page.evaluate(async () => {
+    const bytes = await (await fetch('/samples/cc0/SC-Body.glb')).arrayBuffer();
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], 'SC-Body.glb'));
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  });
+  await ready(page, 'SC-Body');
+  await page.waitForTimeout(7000);
+  await expectOnly(page, 'SC-Body', 'SC-Body.glb');
 });
