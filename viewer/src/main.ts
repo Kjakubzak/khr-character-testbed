@@ -616,7 +616,7 @@ function updateSkeletonMappingHelperVisibility() {
 
 // == animation loop ===============================================================================
 // Read-only handle for tests and the browser console.
-const viewerHandle = { scene, camera, THREE, frames: 0 };
+const viewerHandle = { scene, camera, controls, THREE, frames: 0 };
 (window as any).khrViewer = viewerHandle;
 
 const timer = new THREE.Timer();

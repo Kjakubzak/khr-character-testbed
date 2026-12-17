@@ -115,3 +115,12 @@ test('samples other than the bundled example open framed; Frame subject refits a
   await page.locator('#frame-subject').click();
   await expect.poll(() => projectedSubject(page)).toBeGreaterThan(0.4);
 });
+
+test('point-like conformance fixtures are framed from a sensible distance', async ({ page }) => {
+  for (const id of ['conformance/EXPR-RotSmall', 'conformance/SUP-Custom']) {
+    await page.goto(`${viewer}/?sample=${id}`);
+    await ready(page, id);
+    const distance = await page.evaluate(() => { const { camera, controls } = (window as any).khrViewer; return camera.position.distanceTo(controls.target); });
+    expect(distance).toBeGreaterThan(1);
+  }
+});

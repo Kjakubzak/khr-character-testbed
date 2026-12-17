@@ -25,3 +25,9 @@ test('fitOrbit keeps the view direction and widens near and far only when the su
   assert.ok(huge.far > huge.position[2] + 87);
   assert.equal(fitOrbit({ min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] }, [0, 0, 1], 30, 1, { near: 0.1, far: 20 }), null);
 });
+
+test('fitOrbit treats point-like bounds as a half-metre subject instead of landing on the point', () => {
+  const point = fitOrbit({ min: [0, 1, 0], max: [0, 1, 0] }, [0, 0, 1], 30, 1, { near: 0.1, far: 20 })!;
+  near(point.position[2], 0.5 * 1.15 / Math.sin(15 * Math.PI / 180));
+  assert.deepEqual([point.near, point.far], [0.1, 20]);
+});
