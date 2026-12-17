@@ -24,6 +24,21 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
   expect(errors).toEqual([]);
 });
 
+test('Cam tab lists hints whose pose is undefined (zero scale) and offers no look-through for them', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  const inspector = page.locator('.khrdbg-inspector');
+  const undefinedList = inspector.locator('.khrdbg-zero-scale');
+  await expect(undefinedList).toHaveCount(0);
+  await page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('PortraitCamera').scale.set(1, 0, 1));
+  await expect(undefinedList).toContainText('Portrait');
+  await expect(undefinedList).toContainText('pose undefined (zero scale)');
+  await expect(inspector.getByRole('button', { name: 'Look through' }).first()).toBeDisabled();
+  await page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('PortraitCamera').scale.set(1, 1, 1));
+  await expect(undefinedList).toHaveCount(0);
+  await expect(inspector.getByRole('button', { name: 'Look through' }).first()).toBeEnabled();
+});
+
 test('Skel tab: roles per set, the retarget card, and role labels on request', async ({ page }) => {
   await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
   await ready(page, 'proxy');

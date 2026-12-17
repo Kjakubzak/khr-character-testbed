@@ -7,6 +7,7 @@ import type { DebugContext, DebugPanel } from './context.ts';
 /** T-D5: every camera hint, what the file says, what three.js bound, and an opt-in look through it. */
 export function camerasPanel(): DebugPanel {
   let looking: number | null = null;
+  let refresh: (() => void) | null = null;
   return {
     id: 'cameras',
     label: 'Cam',
@@ -27,6 +28,18 @@ export function camerasPanel(): DebugPanel {
         banner.hidden = false;
       };
       if (looking != null) showBanner(facts.find((f) => f.node === looking)?.displayName ?? String(looking));
+      const lookButtons: Array<{ runtime: KHRNodeCameraHint; button: HTMLButtonElement; name: string }> = [];
+      const zeroScale = h('div', {});
+      let shown = '';
+      refresh = () => {
+        const undefinedPose = lookButtons.filter((l) => getInitialCameraFrame(l.runtime) == null);
+        for (const l of lookButtons) l.button.disabled = undefinedPose.includes(l);
+        const names = undefinedPose.map((l) => l.name).join(', ');
+        if (names === shown) return;
+        shown = names;
+        zeroScale.replaceChildren(...(names ? [h('div', { class: 'khrdbg-list khrdbg-zero-scale' },
+          item('specCalc', t, `pose undefined (zero scale): ${names}`, 'each hint stays valid; there is no frame to draw or look through until the scale is nonzero', ['CAM:52']))] : []));
+      };
       const rows = facts.map((fact) => {
         const runtime = runtimeFor(fact.node);
         const bound = runtime?.projection != null;
@@ -44,6 +57,7 @@ export function camerasPanel(): DebugPanel {
           showBanner(fact.displayName ?? String(fact.node));
           ctx.hooks.onLookThrough?.({ node: fact.node, displayName: fact.displayName ?? String(fact.node), frame, projection: runtime.projection ?? null, aim: target });
         });
+        if (runtime != null) lookButtons.push({ runtime, button: look as HTMLButtonElement, name: fact.displayName ?? String(fact.node) });
         const standard = isStandardCameraRole(fact.role);
         return h('div', { class: 'khrdbg-hint' },
           h('div', { class: 'khrdbg-hint-head' }, h('strong', {}, fact.displayName ?? '—'), mono(`#${fact.node}`),
@@ -58,12 +72,14 @@ export function camerasPanel(): DebugPanel {
             star === fact ? item('specCalc', t, 'recommended default view: lowest node index among default_view hints', 'a SHOULD, for automatic choice only (inputs: the file\'s hints)', ['CAM:103-107']) : null),
           h('div', { class: 'khrdbg-toolbar' }, badge('policy', t), look, aim));
       });
+      refresh();
       return h('div', {},
         section('Camera hints', 'What this is: every camera hint, named label > node.name > role (CAM:119). The frame is the hint node\'s initial pose with scale removed; what a host does with it is its own choice.',
-          h('div', { class: 'khrdbg-toolbar' }, overlayButton, muted('blue: file projection at the initial frame')), banner,
+          h('div', { class: 'khrdbg-toolbar' }, overlayButton, muted('blue: file projection at the initial frame')), banner, zeroScale,
           ...(rows.length ? rows : [muted('No KHR_node_camera_hint in this file.')])),
         rows.length ? h('div', { class: 'khrdbg-item-refs' }, ref('−Z forward, +Y up (CAM:48-50)'), ref('zero scale: pose undefined, hint still valid (CAM:52)')) : null);
     },
-    dispose() { looking = null; },
+    update() { refresh?.(); },
+    dispose() { looking = null; refresh = null; },
   };
 }
