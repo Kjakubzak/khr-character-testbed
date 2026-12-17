@@ -9,14 +9,14 @@ import { createServer, type ViteDevServer } from 'vite';
 import catalog from '../src/samples/catalog.json' with { type: 'json' };
 import tokens from '../src/khr-character/debug/tokens.json' with { type: 'json' };
 import {
-  creditLines, featureChips, fileCredits, findSampleByHash, formatBytes, groupSamples, listSamples, motionCreditForClip,
+  creditLines, featureChips, remoteNote, fileCredits, findSampleByHash, formatBytes, groupSamples, listSamples, motionCreditForClip,
   validateCatalog, type SampleEntry,
 } from '../src/samples/catalog.ts';
 import { createLoadSequencer, isAbortError, loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
 import { parseGltfJson } from '../src/khr-character/debug/semantics/gltfJson.ts';
 import { sampleFeatures, summarizeFile } from '../src/khr-character/debug/semantics/fileSummary.ts';
-import { planSampleSource } from '../scripts/fetch-samples.mjs';
+import { planSampleSource, sampleDestination } from '../scripts/fetch-samples.mjs';
 
 const viewerRoot = fileURLToPath(new URL('..', import.meta.url));
 const cc0Dir = path.join(viewerRoot, 'public/samples/cc0');
@@ -54,6 +54,9 @@ test('catalogue lists the plan sample set with the decided hosting', () => {
   assert.equal(arkit.sha256, 'bceefa5e52c698ad216b0ac6bb87e39ad8139bd9064aa0bfa3d8474eb667cb8d');
   assert.equal(goblin.credit, 'Goblin character by Meta, CC BY-SA 4.0, modified');
   assert.equal(goblin.remoteUrl, undefined); assert.equal(goblin.availability, 'local-only'); assert.equal(goblin.hidden, true);
+  assert.equal(goblin.url, 'samples/local/goblin.glb');
+  assert.equal(remoteNote(pubchar), 'downloads 34.1 MB from the testbed\'s Git LFS');
+  assert.equal(remoteNote(byId.get('proxy')!), null); assert.equal(remoteNote(goblin), null);
   assert.equal(byId.get('hero')!.availability, 'bundled');
 });
 
@@ -67,7 +70,8 @@ test('goblin is listed only with ?samples=all', () => {
 
 test('committed CC0 files match SOURCE.json and the catalogue byte for byte', () => {
   assert.equal(source.commit, 'e6686fc16ad47e9c40848c9af91e52147904ee47');
-  assert.equal(source.license, 'CC0-1.0');
+  assert.equal(source.files['proxy.glb'].license, 'CC0-1.0 AND CC-BY-4.0');
+  assert.match(source.files['proxy.glb'].licenseNote, /Neutral_ID.*100STYLE/);
   const onDisk = fs.readdirSync(cc0Dir).filter((name) => name.endsWith('.glb')).sort();
   assert.deepEqual(Object.keys(source.files).sort(), onDisk);
   assert.deepEqual(committed.map((entry) => entry.file).sort(), onDisk);
@@ -78,7 +82,8 @@ test('committed CC0 files match SOURCE.json and the catalogue byte for byte', ()
     assert.equal(sha256(bytes), entry.sha256, entry.id);
     assert.equal(source.files[entry.file].sha256, entry.sha256, entry.id);
     assert.equal(source.files[entry.file].path, entry.source.path, entry.id);
-    assert.equal(entry.spdx, 'CC0-1.0', entry.id);
+    assert.equal(entry.spdx, source.files[entry.file].license, entry.id);
+    if (entry.id !== 'proxy') assert.equal(entry.spdx, 'CC0-1.0', entry.id);
   }
 });
 
@@ -145,7 +150,7 @@ test('formatBytes and URL parameters', () => {
 test('load order: same-origin large file first, then the pinned URL; committed files only same-origin', () => {
   assert.deepEqual(sampleSources(byId.get('pubchar')!), [
     { url: 'samples/large/pubchar.glb', origin: 'same-origin' }, { url: `${PIN}/pubchar/pubchar.glb`, origin: 'remote' }]);
-  assert.deepEqual(sampleSources(byId.get('goblin')!), [{ url: 'samples/large/goblin.glb', origin: 'same-origin' }]);
+  assert.deepEqual(sampleSources(byId.get('goblin')!), [{ url: 'samples/local/goblin.glb', origin: 'same-origin' }]);
   assert.deepEqual(sampleSources(byId.get('SC-Face')!), [{ url: 'samples/cc0/SC-Face.glb', origin: 'same-origin' }]);
   assert.deepEqual(sampleSources(byId.get('hero')!, { bundledUrl: '/assets/hero.glb' }), [{ url: '/assets/hero.glb', origin: 'bundled' }]);
 });
@@ -213,6 +218,9 @@ test('fetch-samples copies from KHR_TESTBED_DIR, else downloads the pinned URL; 
   assert.deepEqual(planSampleSource(pubchar, { KHR_TESTBED_DIR: '/tb' }), { kind: 'copy', from: path.join('/tb', pubchar.source.path) });
   assert.deepEqual(planSampleSource(pubchar, {}), { kind: 'download', from: pubchar.remoteUrl });
   assert.deepEqual(planSampleSource(goblin, {}), { kind: 'skip', reason: 'local only: set KHR_TESTBED_DIR' });
+  // Local-only files stay outside public/, so a build can never ship them.
+  assert.equal(sampleDestination(goblin, '/v'), path.join('/v', 'samples-local', 'goblin.glb'));
+  assert.equal(sampleDestination(pubchar, '/v'), path.join('/v', 'public', 'samples', 'large', 'pubchar.glb'));
   assert.equal(planSampleSource(byId.get('proxy')!, {}).kind, 'skip');
 });
 

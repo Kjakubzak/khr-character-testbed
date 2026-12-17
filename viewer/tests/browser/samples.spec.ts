@@ -58,3 +58,14 @@ test('a dropped file whose hash matches the catalogue gets its credit', async ({
   await expect(page.locator('#sample-status')).toContainText('matches catalogue entry SC-Body');
   await expect(page.locator('#credits')).toContainText('Synthetic fixture (CC0)');
 });
+
+test('a large sample with no local copy is marked as a Git LFS download and is not fetched on page load', async ({ page }) => {
+  const remote: string[] = [];
+  await page.route('**/samples/large/pubchar.glb', (route) => route.fulfill({ status: 404 }));
+  await page.route('https://media.githubusercontent.com/**', (route) => { remote.push(route.request().url()); return route.abort(); });
+  await page.goto(viewer);
+  await ready(page, 'hero');
+  await expect(page.locator('#sample-select option[value="pubchar"]')).toContainText('downloads');
+  await expect(page.locator('#sample-select option[value="pubchar"]')).toHaveAttribute('title', "downloads 34.1 MB from the testbed's Git LFS");
+  expect(remote).toEqual([]);
+});

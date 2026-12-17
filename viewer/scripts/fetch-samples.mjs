@@ -17,6 +17,11 @@ export function planSampleSource(entry, env) {
   return { kind: 'skip', reason: 'local only: set KHR_TESTBED_DIR' };
 }
 
+/** Fetched samples are served from public/; local-only ones stay in samples-local/, which builds never include. */
+export function sampleDestination(entry, root = viewerRoot) {
+  return entry.availability === 'local-only' ? path.join(root, 'samples-local', entry.file) : path.join(root, 'public', 'samples', 'large', entry.file);
+}
+
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 async function download(url, total) {
@@ -50,14 +55,15 @@ const LICENCE_NOTICE = [
 
 async function main() {
   const catalog = JSON.parse(fs.readFileSync(path.join(viewerRoot, 'src/samples/catalog.json'), 'utf8'));
-  const outDir = path.join(viewerRoot, 'public/samples/large');
-  fs.mkdirSync(outDir, { recursive: true });
   const written = [];
   let failed = false;
   for (const entry of catalog) {
     const plan = planSampleSource(entry, process.env);
     if (entry.availability !== 'fetched' && entry.availability !== 'local-only') continue;
-    const dest = path.join(outDir, entry.file);
+    const dest = sampleDestination(entry);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    const stale = path.join(viewerRoot, 'public/samples/large', entry.file);
+    if (entry.availability === 'local-only' && fs.existsSync(stale)) { fs.rmSync(stale); console.log(`${entry.id}: removed an old copy from public/ (it would ship in a build)`); }
     if (fs.existsSync(dest) && sha256(fs.readFileSync(dest)) === entry.sha256) { console.log(`${entry.id}: present, SHA-256 ok`); written.push(entry); continue; }
     if (plan.kind === 'skip') { console.log(`${entry.id}: skipped (${plan.reason})`); continue; }
     process.stdout.write(`${entry.id}: ${plan.kind === 'copy' ? 'copying from KHR_TESTBED_DIR' : 'downloading the pinned URL'}`);
@@ -76,9 +82,10 @@ async function main() {
       console.error(`${entry.id}: ${error.message}`);
     }
   }
-  if (written.length) {
-    fs.writeFileSync(path.join(outDir, 'ATTRIBUTION.md'), attribution(written));
-    fs.writeFileSync(path.join(outDir, 'LICENSE-CC-BY-SA-4.0.txt'), LICENCE_NOTICE);
+  for (const dir of new Set(written.map((entry) => path.dirname(sampleDestination(entry))))) {
+    const here = written.filter((entry) => path.dirname(sampleDestination(entry)) === dir);
+    fs.writeFileSync(path.join(dir, 'ATTRIBUTION.md'), attribution(here));
+    fs.writeFileSync(path.join(dir, 'LICENSE-CC-BY-SA-4.0.txt'), LICENCE_NOTICE);
   }
   if (failed) process.exitCode = 1;
 }

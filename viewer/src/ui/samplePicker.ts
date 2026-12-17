@@ -1,4 +1,4 @@
-import { featureChips, formatBytes, groupSamples, shortLicence, type SampleEntry } from '../samples/catalog.ts';
+import { featureChips, formatBytes, groupSamples, remoteNote, shortLicence, type SampleEntry } from '../samples/catalog.ts';
 import type { SampleFeatures } from '../khr-character/debug/semantics/fileSummary.ts';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -20,6 +20,8 @@ export class SamplePicker {
   private readonly bar = this.progress.querySelector('.progress-bar') as HTMLDivElement;
   private readonly status = document.getElementById('sample-status') as HTMLDivElement;
   private readonly entries: Map<string, SampleEntry>;
+  private readonly note = document.getElementById('sample-note') as HTMLDivElement;
+  private readonly remote = new Set<string>();
 
   constructor(entries: readonly SampleEntry[], onPick: (entry: SampleEntry) => void) {
     this.entries = new Map(entries.map((entry) => [entry.id, entry]));
@@ -48,7 +50,19 @@ export class SamplePicker {
   }
 
   private optionText(entry: SampleEntry, missing = false): string {
-    return `${entry.title} · ${formatBytes(entry.bytes)} · ${shortLicence(entry.spdx)}${missing ? ' (not fetched)' : ''}`;
+    const where = missing ? ' (not fetched)' : this.remote.has(entry.id) ? ' · downloads' : '';
+    return `${entry.title} · ${formatBytes(entry.bytes)} · ${shortLicence(entry.spdx)}${where}`;
+  }
+
+  /** A fetched sample with no copy on this server would come from the testbed's Git LFS. */
+  public markRemote(id: string): void {
+    const option = [...this.select.options].find((o) => o.value === id);
+    const entry = this.entries.get(id);
+    if (option == null || entry == null) return;
+    this.remote.add(id);
+    option.textContent = this.optionText(entry);
+    option.title = remoteNote(entry) ?? '';
+    if (this.select.value === id) this.note.textContent = remoteNote(entry);
   }
 
   /** Grey out rows whose file is absent here (local-only samples that fetch-samples has not copied). */
@@ -66,6 +80,7 @@ export class SamplePicker {
     dropped.hidden = entry != null;
     dropped.textContent = fileName != null ? `Dropped: ${fileName}` : 'Dropped file';
     this.meta.replaceChildren();
+    this.note.textContent = entry != null && this.remote.has(entry.id) ? remoteNote(entry) : '';
     if (entry != null) {
       this.meta.append(el('span', 'chip chip-strong', formatBytes(entry.bytes)), el('span', 'chip chip-dot', shortLicence(entry.spdx)));
       if (entry.availability === 'fetched') this.meta.append(el('span', 'chip', 'fetched sample'));

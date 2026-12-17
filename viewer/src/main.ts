@@ -508,8 +508,11 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
 }
 
 for (const entry of listedSamples) {
+  // Same-origin HEAD probes only; nothing large is fetched until someone picks it or names it in ?sample=.
   if (entry.availability === 'local-only') {
     void isSamplePresent(entry.url!, entry.bytes, fetch).then((present) => { if (!present) picker.markMissing(entry.id); });
+  } else if (entry.availability === 'fetched') {
+    void isSamplePresent(entry.url!, entry.bytes, fetch).then((present) => { if (!present) picker.markRemote(entry.id); });
   }
 }
 

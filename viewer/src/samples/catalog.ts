@@ -105,5 +105,9 @@ export function featureChips(features: SampleFeatures): string[] {
   return chips;
 }
 
-export const shortLicence = (spdx: string): string =>
-  spdx === 'CC-BY-SA-4.0' ? 'CC BY-SA' : spdx === 'CC0-1.0' ? 'CC0' : spdx.replace(/^LicenseRef-/, '');
+const SHORT: Record<string, string> = { 'CC-BY-SA-4.0': 'CC BY-SA', 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY', 'LicenseRef-VRM-1.0': 'VRM' };
+export const shortLicence = (spdx: string): string => spdx.split(' AND ').map((id) => SHORT[id] ?? id.replace(/^LicenseRef-/, '')).join(' + ');
+
+/** The one-line warning for a sample that would come from the testbed's Git LFS rather than this server. */
+export const remoteNote = (entry: SampleEntry): string | null =>
+  entry.remoteUrl != null ? `downloads ${formatBytes(entry.bytes)} from the testbed's Git LFS` : null;

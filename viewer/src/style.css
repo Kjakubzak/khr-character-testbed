@@ -249,6 +249,16 @@ option:disabled {
   transition: width 120ms linear;
 }
 
+.sample-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--khr-text-muted);
+}
+
+.sample-note:empty {
+  display: none;
+}
+
 .status {
   margin-top: 8px;
   min-height: 17px;

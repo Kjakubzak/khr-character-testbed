@@ -149,7 +149,7 @@
     "title": "goblin (local only)",
     "group": "Characters",
     "file": "goblin.glb",
-    "url": "samples/large/goblin.glb",
+    "url": "samples/local/goblin.glb",
     "bytes": 49596888,
     "sha256": "6df00824b0c340a05804f3250858d0cababc231572ca0af6fb49d02d50616905",
     "spdx": "CC-BY-SA-4.0",
@@ -187,7 +187,7 @@
     "url": "samples/cc0/proxy.glb",
     "bytes": 223160,
     "sha256": "927033f607c08ebb14e1f80db2ec8eb56c9d7cf0f8e2c6b8aeab97fb425acb6c",
-    "spdx": "CC0-1.0",
+    "spdx": "CC0-1.0 AND CC-BY-4.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "credit": "Procedural proxy (CC0)",
     "modified": false,
@@ -216,7 +216,8 @@
       "nodeVisibility": 0,
       "primitiveVisibility": 0
     },
-    "availability": "committed"
+    "availability": "committed",
+    "note": "The mesh and rig are CC0; the embedded Neutral_ID clip is from the 100STYLE dataset (CC BY 4.0)."
   },
   {
     "id": "SC-FacePlus",
