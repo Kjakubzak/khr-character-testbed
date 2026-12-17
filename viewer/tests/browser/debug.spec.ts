@@ -79,3 +79,11 @@ test('legend fits one row at 1200 px; references wrap; the Expr filter shows its
   await page.locator('.khrdbg-legend .khrdbg-more').click();
   await expect(page.locator('.khrdbg-legend .khrdbg-chip', { hasText: 'HOST-DEFINED' })).toBeVisible();
 });
+
+test('File labels put index labels from the file on nodes with KHR data', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=file`);
+  await ready(page, 'SC-Body');
+  await page.locator('.khrdbg-inspector').getByRole('button', { name: 'File labels in the viewport' }).click();
+  await expect(page.locator('#css2d-element .khrdbg-label', { hasText: '#20 camera_hint portrait "Portrait" → #5' })).toHaveCount(1);
+  await expect(page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input')).toBeChecked();
+});

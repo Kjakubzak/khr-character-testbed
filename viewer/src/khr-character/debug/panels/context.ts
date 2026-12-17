@@ -28,7 +28,7 @@ export interface DebugContext {
   overlays: OverlayControl;
 }
 
-export type OverlayName = 'cameras' | 'skeleton';
+export type OverlayName = 'cameras' | 'skeleton' | 'fileLabels';
 export interface OverlayControl {
   isOn(name: OverlayName): boolean;
   set(name: OverlayName, on: boolean): void;

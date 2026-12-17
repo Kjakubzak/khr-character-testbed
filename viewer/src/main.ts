@@ -429,7 +429,7 @@ let debug: KHRCharacterDebug | null = null;
 let debugSource: KHRCharacterDebugSource | null = null;
 let debugHidden = false;
 let guiDebug: GUI | null = null;
-const paramsDebugOverlays: Record<OverlayName, boolean> = { cameras: false, skeleton: false };
+const paramsDebugOverlays: Record<OverlayName, boolean> = { cameras: false, skeleton: false, fileLabels: false };
 
 function setDebugSource(source: KHRCharacterDebugSource): void {
   debugSource = source;
@@ -469,6 +469,7 @@ function setDebugMode(enabled: boolean): void {
     guiDebug = gui.addFolder('Debug');
     guiDebug.add(paramsDebugOverlays, 'cameras').name('Camera frusta').onChange((on: boolean) => debug?.setOverlay('cameras', on));
     guiDebug.add(paramsDebugOverlays, 'skeleton').name('Skeleton roles').onChange((on: boolean) => debug?.setOverlay('skeleton', on));
+    guiDebug.add(paramsDebugOverlays, 'fileLabels').name('File labels').onChange((on: boolean) => debug?.setOverlay('fileLabels', on));
     paramsDebugOverlays.cameras = viewerParams.debug.topics.includes('cameras');
     paramsDebugOverlays.skeleton = viewerParams.debug.topics.includes('skeleton');
     for (const c of guiDebug.controllers) c.updateDisplay();

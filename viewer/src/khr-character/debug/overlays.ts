@@ -3,6 +3,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
 import { SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
 import { nearestMappedAncestors, unmappedSkinJoints } from './skeleton.ts';
+import { fileLabelTargets } from './labels.ts';
 import { DEBUG_TOKENS } from './tokens.ts';
 import type { DebugContext } from './panels/context.ts';
 
@@ -40,6 +41,24 @@ function disposeGroup(group: THREE.Group): void {
     material?.dispose();
     if (o instanceof CSS2DObject) o.element.remove();
   });
+}
+
+/** T-D1: a small FILE label on every node that carries KHR data, at the node's live position. */
+export function fileLabelsOverlay(ctx: DebugContext): Overlay {
+  const group = new THREE.Group();
+  group.name = 'khrdbg-file-labels';
+  const objects = nodeObjects(ctx);
+  const items = (ctx.json ? fileLabelTargets(ctx.json) : []).filter((l) => objects.has(l.node)).map((l) => {
+    const anchor = new THREE.Object3D();
+    anchor.add(label(l.text, 'khrdbg-label-file'));
+    group.add(anchor);
+    return { anchor, object: objects.get(l.node)! };
+  });
+  return {
+    group,
+    update() { for (const { anchor, object } of items) object.getWorldPosition(anchor.position); },
+    dispose() { disposeGroup(group); },
+  };
 }
 
 /** Every camera hint: the file projection at the hint's initial frame (SPEC-CALC) and its subject point. */

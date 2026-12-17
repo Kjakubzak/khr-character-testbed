@@ -34,7 +34,10 @@ export const filePanel = (): DebugPanel => ({
       .map((e) => [mono(index), node.name ?? muted('(unnamed)'), mono(e.replace('KHR_node_', '')), jsonTree('value', node.extensions[e], `/nodes/${index}/extensions/${e}`)]));
     const primitiveRows = summary.primitiveVisibilityHints.items.map((p) => [mono(`${p.mesh}/${p.primitive}`), p.displayName, h('span', { class: 'khrdbg-chips' }, ...p.roles.map((r) => mono(r)))]);
 
+    const labelsButton = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('fileLabels')) }, 'File labels in the viewport');
+    labelsButton.addEventListener('click', () => { const on = !ctx.overlays.isOn('fileLabels'); ctx.overlays.set('fileLabels', on); labelsButton.setAttribute('aria-pressed', String(on)); });
     return h('div', {},
+      h('div', { class: 'khrdbg-toolbar' }, labelsButton, muted('index labels on nodes with KHR data')),
       section('Designation', 'What this is: how the file declares itself, read from extensionsUsed. Not what any runtime accepts.', ...designationRows, ...checks),
       section('Extensions', 'Listed by the file, verbatim.',
         h('div', { class: 'khrdbg-chips', 'data-khrdbg-class': 'file' }, ...summary.extensions.used.map((e) => mono(e))),

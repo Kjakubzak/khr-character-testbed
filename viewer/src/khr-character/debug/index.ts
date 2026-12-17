@@ -20,5 +20,6 @@ export type { DebugFact, LookThroughView, OverlayName } from './panels/context.t
 export { compositionClass, mappingFanOut, movedComponents, suppressionGraph, suppressionTerms } from './expressions.ts';
 export type { FanOut, FanOutRow, MappingSet, SuppressedTarget, SuppressionGraph, SuppressionSource, SuppressionTerm } from './expressions.ts';
 export { STANDARD_CAMERA_ROLES, SUBJECT_DASHES, dashedSegments, cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, recommendedDefaultView } from './cameras.ts';
+export { fileLabelTargets } from './labels.ts';
 export { nearestMappedAncestors, retargetRows, unmappedSkinJoints } from './skeleton.ts';
 export type { RetargetPolicy, RetargetRow } from './skeleton.ts';

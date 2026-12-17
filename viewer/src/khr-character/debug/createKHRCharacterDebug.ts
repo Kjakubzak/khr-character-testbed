@@ -15,7 +15,7 @@ import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
 import { camerasPanel } from './panels/camerasPanel.ts';
 import { skeletonPanel } from './panels/skeletonPanel.ts';
-import { cameraFrustaOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import { cameraFrustaOverlay, fileLabelsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
 import type { RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
@@ -90,6 +90,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   const overlayOn: Record<OverlayName, boolean> = {
     cameras: options.overlays?.cameras ?? options.topics?.includes('cameras') ?? false,
     skeleton: options.overlays?.skeleton ?? options.topics?.includes('skeleton') ?? false,
+    fileLabels: options.overlays?.fileLabels ?? false,
   };
   const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
   const skeleton = { set: null as string | null, labels: false };
@@ -97,12 +98,13 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     overlayObjects[name]?.dispose();
     delete overlayObjects[name];
     if (!overlayOn[name] || !enabled || hidden || options.scene == null || ctx?.gltf == null) return;
-    const overlay = name === 'cameras' ? cameraFrustaOverlay(ctx) : skeletonRolesOverlay(ctx, skeleton.set ?? ctx.summary?.skeletonMappings.items[0]?.set ?? '', skeleton.labels);
+    const overlay = name === 'cameras' ? cameraFrustaOverlay(ctx) : name === 'fileLabels' ? fileLabelsOverlay(ctx)
+      : skeletonRolesOverlay(ctx, skeleton.set ?? ctx.summary?.skeletonMappings.items[0]?.set ?? '', skeleton.labels);
     options.scene.add(overlay.group);
     overlay.update();
     overlayObjects[name] = overlay;
   };
-  const rebuildOverlays = () => { buildOverlay('cameras'); buildOverlay('skeleton'); };
+  const rebuildOverlays = () => { for (const name of Object.keys(overlayOn) as OverlayName[]) buildOverlay(name); };
   const overlays: OverlayControl = {
     isOn: (name) => overlayOn[name],
     set(name, on) { overlayOn[name] = on; buildOverlay(name); options.onOverlayChange?.(name, on); },
@@ -184,8 +186,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     get enabled() { return enabled; },
     update(deltaSeconds = UPDATE_INTERVAL) {
       if (!enabled || hidden) return;
-      overlayObjects.cameras?.update();
-      overlayObjects.skeleton?.update();
+      for (const overlay of Object.values(overlayObjects)) overlay?.update();
       sinceUpdate += deltaSeconds;
       if (sinceUpdate < UPDATE_INTERVAL) return;
       sinceUpdate = 0;
@@ -217,8 +218,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       if (disposed) return;
       disposed = true;
       for (const panel of panels) panel.dispose?.();
-      overlayObjects.cameras?.dispose();
-      overlayObjects.skeleton?.dispose();
+      for (const overlay of Object.values(overlayObjects)) overlay?.dispose();
       element.remove();
       legend.element.remove();
       releaseDebugStyle();
