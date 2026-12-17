@@ -82,6 +82,8 @@ export interface KHRCharacterDebug {
   setRetargetActivity(activity: RetargetActivity | null): void;
   /** Point the tools at another file (a new load) without rebuilding the drawer. */
   setSource(source: KHRCharacterDebugSource): void;
+  /** Tell the tools the host went back to its orbit camera (framing, a new file, its own button), so look-through state clears. */
+  notifyOrbit(): void;
   dispose(): void;
 }
 
@@ -234,6 +236,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       sinceUpdate = UPDATE_INTERVAL;
     },
     setSource: load,
+    notifyOrbit() { for (const panel of panels) panel.onOrbit?.(); },
     dispose() {
       if (disposed) return;
       disposed = true;

@@ -72,5 +72,7 @@ export interface DebugPanel {
   update?(ctx: DebugContext): void;
   /** Give back anything the panel took over from the host (Debug off, a new file, dispose). */
   release?(): void;
+  /** The host is rendering its own orbit camera again, whatever the reason. */
+  onOrbit?(): void;
   dispose?(): void;
 }

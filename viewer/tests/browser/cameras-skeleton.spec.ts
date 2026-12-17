@@ -24,6 +24,24 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
   expect(errors).toEqual([]);
 });
 
+test('the Looking through banner clears when the host returns to orbit or Debug turns off', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  const inspector = page.locator('.khrdbg-inspector');
+  const banner = inspector.locator('.khrdbg-banner');
+  await inspector.getByRole('button', { name: 'Look through' }).first().click();
+  await expect(banner).toBeVisible();
+  await page.locator('#frame-subject').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'orbit');
+  await expect(banner).toBeHidden();
+  await inspector.getByRole('button', { name: 'Look through' }).first().click();
+  await expect(banner).toBeVisible();
+  await page.keyboard.press('d');
+  await page.keyboard.press('d');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-view', 'orbit');
+  await expect(banner).toBeHidden();
+});
+
 test('Frame all hints fits the orbit camera to the model and every hint', async ({ page }) => {
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
   await ready(page, 'SC-Body');

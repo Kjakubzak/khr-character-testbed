@@ -8,6 +8,9 @@ import type { DebugContext, DebugPanel } from './context.ts';
 export function camerasPanel(): DebugPanel {
   let looking: number | null = null;
   let refresh: (() => void) | null = null;
+  let hideBanner: (() => void) | null = null;
+  // The host is back on its own camera: drop the look-through state without calling the host again.
+  const release = () => { looking = null; hideBanner?.(); };
   return {
     id: 'cameras',
     label: 'Cam',
@@ -33,6 +36,7 @@ export function camerasPanel(): DebugPanel {
         ctx.hooks.onFrameHints!(points);
       });
       const banner = h('div', { class: 'khrdbg-banner', 'data-khrdbg-class': 'policy', hidden: looking == null });
+      hideBanner = () => { banner.hidden = true; };
       const back = h('button', { class: 'khrdbg-button', type: 'button' }, 'Back to orbit');
       back.addEventListener('click', () => { looking = null; banner.hidden = true; ctx.hooks.onBackToOrbit?.(); });
       const showBanner = (name: string) => {
@@ -92,6 +96,8 @@ export function camerasPanel(): DebugPanel {
         rows.length ? h('div', { class: 'khrdbg-item-refs' }, ref('−Z forward, +Y up (CAM:48-50)'), ref('zero scale: pose undefined, hint still valid (CAM:52)')) : null);
     },
     update() { refresh?.(); },
-    dispose() { looking = null; refresh = null; },
+    release,
+    onOrbit: release,
+    dispose() { release(); refresh = null; hideBanner = null; },
   };
 }
