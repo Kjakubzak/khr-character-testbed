@@ -4,6 +4,8 @@ import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KH
 import { SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
 import { nearestMappedAncestors, unmappedSkinJoints } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
+import { classifyBindingTarget } from './expressions.ts';
+import type { KHRCharacterExpressionManager } from '../expressions/KHRCharacterExpressionManager.ts';
 import { DEBUG_TOKENS } from './tokens.ts';
 import type { DebugContext } from './panels/context.ts';
 
@@ -12,7 +14,8 @@ const ABSENT_COLOUR = DEBUG_TOKENS.classes.absent.fill;
 const ORDER = 10000;
 const lineMaterial = (color: string, opacity = 1) => new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity });
 
-function label(text: string, cls = ''): CSS2DObject {
+function label(text: string, cls = ''): THREE.Object3D {
+  if (text === '') return new THREE.Object3D();
   const element = document.createElement('div');
   element.className = `khrdbg-label ${cls}`.trim();
   element.textContent = text;
@@ -57,6 +60,82 @@ export function fileLabelsOverlay(ctx: DebugContext): Overlay {
   return {
     group,
     update() { for (const { anchor, object } of items) object.getWorldPosition(anchor.position); },
+    dispose() { disposeGroup(group); },
+  };
+}
+
+const DERIVED_COLOUR = DEBUG_TOKENS.classes.derived.text;
+const BOX_EDGES = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+
+/** T-D3: the three.js objects one expression writes (morph meshes, joints, textured meshes), outlined as THREE.JS. */
+export function bindingsOverlay(ctx: DebugContext, expressionIndex: number): Overlay {
+  const group = new THREE.Group();
+  group.name = 'khrdbg-bindings';
+  const manager = ctx.gltf?.userData.khrCharacterExpressionManager as KHRCharacterExpressionManager | undefined;
+  const expression = manager != null ? [...manager.expressions].find((e) => e.index === expressionIndex) : undefined;
+  const objects = nodeObjects(ctx);
+  const boxes: Array<{ object: THREE.Object3D; lines: THREE.LineSegments; anchor: THREE.Object3D }> = [];
+  const joints: Array<{ object: THREE.Object3D; axes: THREE.LineSegments }> = [];
+  const materialMeshes = (index: number) => {
+    const found: THREE.Mesh[] = [];
+    ctx.gltf?.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (ctx.gltf!.parser.associations.get(m)?.materials === index) { found.push(mesh); return; }
+    });
+    return found;
+  };
+  const outline = (object: THREE.Object3D, text: string) => {
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial(DERIVED_COLOUR));
+    lines.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOX_EDGES.length * 3), 3));
+    lines.renderOrder = ORDER; lines.frustumCulled = false;
+    const anchor = new THREE.Object3D();
+    anchor.add(label(text, 'khrdbg-label-derived'));
+    group.add(lines, anchor);
+    boxes.push({ object, lines, anchor });
+  };
+  for (const channel of expression?.channels ?? []) {
+    const target = classifyBindingTarget(channel.target);
+    const tag = `[${expressionIndex}]`;
+    if (target?.kind === 'mesh') {
+      const node = objects.get(target.node);
+      const meshes: THREE.Object3D[] = [];
+      node?.traverse((o) => { if ((o as THREE.Mesh).morphTargetInfluences != null) meshes.push(o); });
+      meshes.forEach((mesh, i) => outline(mesh, i === 0 ? `${tag} morph · node #${target.node}${mesh.name ? ` · ${mesh.name}` : ''}` : ''));
+    } else if (target?.kind === 'joint') {
+      const node = objects.get(target.node);
+      if (node == null) continue;
+      const axes = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial(DERIVED_COLOUR));
+      axes.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.06, 0, 0, 0, 0, 0, 0, 0.06, 0, 0, 0, 0, 0, 0, 0.06], 3));
+      axes.renderOrder = ORDER; axes.matrixAutoUpdate = false;
+      axes.add(label(`${tag} joint ${target.property} · node #${target.node}${node.name ? ` · ${node.name}` : ''}`, 'khrdbg-label-derived'));
+      group.add(axes);
+      joints.push({ object: node, axes });
+    } else if (target?.kind === 'texture') {
+      materialMeshes(target.material).forEach((mesh, i) => outline(mesh, i === 0 ? `${tag} texture ${target.slot.split('/').pop()} ${target.property} · material #${target.material}` : ''));
+    }
+  }
+  const box = new THREE.Box3(), corner = new THREE.Vector3(), scale = new THREE.Vector3(), position = new THREE.Vector3(), rotation = new THREE.Quaternion();
+  return {
+    group,
+    update() {
+      for (const b of boxes) {
+        box.setFromObject(b.object);
+        if (box.isEmpty()) continue;
+        const array = (b.lines.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
+        BOX_EDGES.forEach((c, i) => {
+          corner.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z);
+          array.set([corner.x, corner.y, corner.z], i * 3);
+        });
+        b.lines.geometry.attributes.position.needsUpdate = true;
+        b.anchor.position.set(box.max.x, box.max.y, box.max.z);
+      }
+      for (const j of joints) {
+        j.object.matrixWorld.decompose(position, rotation, scale);
+        j.axes.matrix.compose(position, rotation, scale.set(1, 1, 1));
+        j.axes.matrixWorldNeedsUpdate = true;
+      }
+    },
     dispose() { disposeGroup(group); },
   };
 }

@@ -170,6 +170,7 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-button:disabled { opacity: .45; cursor: default; }
 .khrdbg-label { padding: 1px 6px; border-radius: 4px; border: 1px solid ${c.file.text}; background: rgba(0,0,0,.72); color: ${c.file.text};
   font: 600 10.5px/16px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; pointer-events: none; transform: translateX(6px); }
+.khrdbg-label-derived { border-color: ${c.derived.text}; color: ${c.derived.text}; border-radius: 1px; }
 .khrdbg-label-file { border-style: solid; font-weight: 500; opacity: .92; }
 .khrdbg-label-quiet { border-style: dashed; font-weight: 500; font-style: italic; }
 .khrdbg-banner { margin: 8px 0; padding: 6px 9px; border-radius: 6px; font-size: 11.5px; color: var(--khrdbg-text); background: var(--khrdbg-policy-soft); border-left: 3px solid var(--khrdbg-policy-fill); }

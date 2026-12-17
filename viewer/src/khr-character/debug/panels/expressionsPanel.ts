@@ -37,6 +37,8 @@ export function expressionsPanel(): DebugPanel {
 
       // == pane 1: driver table ==
       const search = h('input', { class: 'khrdbg-input', type: 'search', placeholder: 'Filter by name or index', 'aria-label': 'Filter expressions' });
+      const bindingsButton = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': String(ctx.overlays.isOn('bindings')), title: 'Outline the meshes, joints and textured meshes the selected expression moves (THREE.JS objects)' }, 'Bindings in the viewport');
+      bindingsButton.addEventListener('click', () => { const on = !ctx.overlays.isOn('bindings'); ctx.overlays.setExpression(selected); ctx.overlays.set('bindings', on); bindingsButton.setAttribute('aria-pressed', String(on)); });
       const nonZero = h('button', { class: 'khrdbg-button', type: 'button', 'aria-pressed': 'false' }, 'non-zero only');
       const rows = items.map((entry) => {
         const u = h('span', { class: 'khrdbg-bar-u' }), v = h('span', { class: 'khrdbg-bar-v' });
@@ -46,7 +48,7 @@ export function expressionsPanel(): DebugPanel {
           h('td', {}, h('span', { class: 'khrdbg-kinds' }, ...entry.kinds.map((k) => h('span', { class: 'khrdbg-kind', title: `KHR_character_expression_${k}` }, k === 'morphtarget' ? 'M' : k === 'joint' ? 'J' : 'T')))),
           h('td', { class: 'khrdbg-num khrdbg-spec' }, entry.specCalc.T != null ? f2(entry.specCalc.T) : '—'),
           h('td', {}, h('div', { class: 'khrdbg-bar' }, u, v), value));
-        const pick = () => { selected = entry.index; renderDetail(); highlight(); };
+        const pick = () => { selected = entry.index; ctx.overlays.setExpression(selected); renderDetail(); highlight(); };
         row.addEventListener('click', pick);
         row.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); } });
         return { row, u, v, value, entry };
@@ -63,7 +65,7 @@ export function expressionsPanel(): DebugPanel {
       search.addEventListener('input', applyFilter);
       nonZero.addEventListener('click', () => { nonZero.setAttribute('aria-pressed', String(nonZero.getAttribute('aria-pressed') !== 'true')); applyFilter(); });
       const driverPane = section('Drivers', 'What this is: each entry\'s driver before (u) and after (v) suppression. Driver x is the three.js field `weight`; the spec stores no x (EX:262).',
-        h('div', { class: 'khrdbg-toolbar' }, search, nonZero),
+        h('div', { class: 'khrdbg-toolbar' }, search, nonZero, bindingsButton),
         h('div', { class: 'khrdbg-bar-legend' }, h('span', { class: 'khrdbg-bar-key' }, h('i', { class: 'khrdbg-key-u' }), 'u: host input (POLICY)'),
           h('span', { class: 'khrdbg-bar-key' }, h('i', { class: 'khrdbg-key-v' }), 'v: after suppression (SPEC-CALC)'), muted(DEBUG_TOKENS.barLegend)),
         h('div', { class: 'khrdbg-table-wrap khrdbg-tall' }, h('table', { class: 'khrdbg-table khrdbg-compact' },

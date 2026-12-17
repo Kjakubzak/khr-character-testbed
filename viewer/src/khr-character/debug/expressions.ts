@@ -86,3 +86,16 @@ export function movedComponents(response: { components: readonly number[]; sampl
     .filter((m) => m.delta !== 0).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   return { shown: moved.slice(0, limit), more: Math.max(0, moved.length - limit) };
 }
+
+export type BindingTarget =
+  | { kind: 'mesh'; node: number }
+  | { kind: 'joint'; node: number; property: string }
+  | { kind: 'texture'; material: number; slot: string; property: string };
+
+/** What a channel's canonical target moves: a node's morph weights, a node's TRS, or a texture slot's transform. */
+export function classifyBindingTarget(pointer: string): BindingTarget | null {
+  const node = /^\/nodes\/(\d+)\/(translation|rotation|scale|weights)/.exec(pointer);
+  if (node != null) return node[2] === 'weights' ? { kind: 'mesh', node: Number(node[1]) } : { kind: 'joint', node: Number(node[1]), property: node[2] };
+  const texture = /^\/materials\/(\d+)\/(.+)\/extensions\/KHR_texture_transform\/(offset|scale|rotation)$/.exec(pointer);
+  return texture != null ? { kind: 'texture', material: Number(texture[1]), slot: texture[2], property: texture[3] } : null;
+}

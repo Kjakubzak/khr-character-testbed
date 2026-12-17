@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { fileLabelTargets } from '../src/khr-character/debug/index.ts';
+import { classifyBindingTarget, fileLabelTargets } from '../src/khr-character/debug/index.ts';
 
 const readJson = (relative: string) => JSON.parse(fs.readFileSync(new URL(relative, import.meta.url), 'utf8'));
 
@@ -19,4 +19,12 @@ test('file labels: one index label per node that carries KHR data, words from th
     { extensions: { KHR_node_lookat_target: {} } }, { mesh: 1 }],
     meshes: [{ primitives: [{}] }, { primitives: [{ extensions: { KHR_mesh_primitive_visibility_hint: { roles: ['third_person'] } } }] }] };
   assert.deepEqual(fileLabelTargets(json).map((l) => l.text), ['#0 visibility_hint first_person · visibility false', '#1 lookat_target', '#2 mesh 1 prim 0 visibility third_person']);
+});
+
+test('expression binding targets: morph weights, joint TRS, texture-transform slots', () => {
+  assert.deepEqual(classifyBindingTarget('/nodes/3/weights'), { kind: 'mesh', node: 3 });
+  assert.deepEqual(classifyBindingTarget('/nodes/12/rotation'), { kind: 'joint', node: 12, property: 'rotation' });
+  assert.deepEqual(classifyBindingTarget('/materials/1/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset'),
+    { kind: 'texture', material: 1, slot: 'pbrMetallicRoughness/baseColorTexture', property: 'offset' });
+  assert.equal(classifyBindingTarget('/meshes/0/weights'), null);
 });

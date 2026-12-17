@@ -40,3 +40,17 @@ test('turning Debug off while a mapping set drives the expressions hands control
   await expect(inspector.locator('tr[data-index="6"]')).toContainText('0.00');
   await expect(inspector.getByText('Mapped inputs replace the direct native sliders')).toBeHidden();
 });
+
+test('Bindings in the viewport highlight what the selected expression moves', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus&debug=expressions`);
+  await expect(page.locator('#sample-card[data-state="ready"][data-sample="SC-FacePlus"]')).toHaveCount(1, { timeout: 90_000 });
+  const inspector = page.locator('.khrdbg-inspector');
+  await inspector.getByRole('button', { name: 'Bindings in the viewport' }).click();
+  const labels = page.locator('#css2d-element .khrdbg-label');
+  await expect(labels.filter({ hasText: '[0] morph' })).toHaveCount(1);
+  await expect(labels.filter({ hasText: '[0] joint' })).toHaveCount(1);
+  await inspector.locator('tr[data-index="8"]').click();
+  await expect(labels.filter({ hasText: '[8] texture' })).toHaveCount(1);
+  await expect(labels.filter({ hasText: '[0]' })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('khrdbg-bindings') != null)).toBe(true);
+});

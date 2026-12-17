@@ -15,7 +15,7 @@ import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
 import { camerasPanel } from './panels/camerasPanel.ts';
 import { skeletonPanel } from './panels/skeletonPanel.ts';
-import { cameraFrustaOverlay, fileLabelsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import { bindingsOverlay, cameraFrustaOverlay, fileLabelsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
 import type { RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
@@ -91,7 +91,9 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     cameras: options.overlays?.cameras ?? options.topics?.includes('cameras') ?? false,
     skeleton: options.overlays?.skeleton ?? options.topics?.includes('skeleton') ?? false,
     fileLabels: options.overlays?.fileLabels ?? false,
+    bindings: options.overlays?.bindings ?? false,
   };
+  let bindingExpression = 0;
   const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
   const skeleton = { set: null as string | null, labels: false };
   const buildOverlay = (name: OverlayName) => {
@@ -99,6 +101,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     delete overlayObjects[name];
     if (!overlayOn[name] || !enabled || hidden || options.scene == null || ctx?.gltf == null) return;
     const overlay = name === 'cameras' ? cameraFrustaOverlay(ctx) : name === 'fileLabels' ? fileLabelsOverlay(ctx)
+      : name === 'bindings' ? bindingsOverlay(ctx, bindingExpression)
       : skeletonRolesOverlay(ctx, skeleton.set ?? ctx.summary?.skeletonMappings.items[0]?.set ?? '', skeleton.labels);
     options.scene.add(overlay.group);
     overlay.update();
@@ -114,6 +117,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       if (changed) buildOverlay('skeleton');
     },
     skeletonState: () => ({ ...skeleton }),
+    setExpression(index) { if (index !== bindingExpression) { bindingExpression = index; buildOverlay('bindings'); } },
   };
   let ctx: DebugContext;
   let active = panels.find((p) => options.topics?.includes(p.id))?.id ?? panels[0].id;
@@ -174,6 +178,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     built.clear();
     ctx = makeContext(source);
     skeleton.set = null;
+    bindingExpression = 0;
     fileLabel.textContent = ctx.fileName ?? '';
     renderTabs();
     renderBody();

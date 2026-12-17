@@ -28,12 +28,14 @@ export interface DebugContext {
   overlays: OverlayControl;
 }
 
-export type OverlayName = 'cameras' | 'skeleton' | 'fileLabels';
+export type OverlayName = 'cameras' | 'skeleton' | 'fileLabels' | 'bindings';
 export interface OverlayControl {
   isOn(name: OverlayName): boolean;
   set(name: OverlayName, on: boolean): void;
   setSkeleton(options: { set?: string; labels?: boolean }): void;
   skeletonState(): { set: string | null; labels: boolean };
+  /** The expression the bindings overlay follows. */
+  setExpression(index: number): void;
 }
 
 export interface LookThroughView {
