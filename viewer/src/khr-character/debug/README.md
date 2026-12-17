@@ -70,6 +70,7 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), set
 | `fileName`, `sha256` | Shown and written into the summary; file names only, never paths |
 | `messages`, `loadError` | Output of `captureConsole()` around the load |
 | `scene`, `camera` | Where overlays are drawn and which camera the host renders with |
+| `labelLayer` | Overlay labels (File labels, role labels, binding and frustum labels) are `CSS2DObject`s and need a `CSS2DRenderer`. A host that renders its scene with one leaves this out. Otherwise pass an element laid over the canvas, and the module creates, sizes and owns a `CSS2DRenderer` there |
 | `hostPolicies` | The host's own choices as `{ setting, value, ref: { file, keyword }, specRef }` rows |
 | `messageRules` | Extra `{ pattern, cls, summary, specRef, source: { file, keyword } }` rules, e.g. to tag the host's warnings as `POLICY`; `source` names the file that prints the message (no line numbers, which would go stale) |
 | `facts` | Runtime facts (device limits) shown as `THREE.JS` rows |

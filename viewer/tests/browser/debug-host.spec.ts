@@ -98,3 +98,24 @@ test('the bindings outline stops at objects that belong to another node', async 
   expect(counts.before).toBeGreaterThan(0);
   expect(counts.after).toBe(counts.before);
 });
+
+test('without a host CSS2DRenderer, the module draws its labels into the labelLayer it is given', async ({ page }) => {
+  await page.goto(`${host}?sample=SC-Body`);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  const counts = await page.evaluate(async () => {
+    const { createKHRCharacterDebug } = await import('/src/khr-character/debug/index.ts');
+    const { gltf, scene, THREE } = (window as any).debugHost;
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50); camera.position.set(0, 1, 4); camera.lookAt(0, 1, 0);
+    const layer = Object.assign(document.createElement('div'), { id: 'labels' });
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+    document.body.append(layer);
+    const extra = document.createElement('div'); document.body.append(extra);
+    const debug = createKHRCharacterDebug({ container: extra, gltf, scene, camera, labelLayer: layer, overlays: { fileLabels: true } });
+    debug.update(0);
+    const drawn = layer.querySelectorAll('.khrdbg-label-file').length;
+    debug.dispose();
+    return { drawn, after: layer.childElementCount };
+  });
+  expect(counts.drawn).toBeGreaterThan(0);
+  expect(counts.after).toBe(0);
+});

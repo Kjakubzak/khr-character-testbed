@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { fileChecks, largestMorphTargetCount } from './checks.ts';
 import { classifyLoadMessage, type LoadMessage, type MessageRule } from './diagnostics.ts';
@@ -37,6 +38,11 @@ export interface KHRCharacterDebugOptions extends KHRCharacterDebugSource {
   legendContainer?: HTMLElement;
   scene?: THREE.Object3D | null;
   camera?: THREE.Camera | null;
+  /**
+   * Overlay labels are CSS2DObjects, so they need a CSS2DRenderer. A host that already renders its scene with one
+   * leaves this out; otherwise pass an element laid over the canvas and the module draws its labels there itself.
+   */
+  labelLayer?: HTMLElement | null;
   /** The host's own choices, shown as POLICY rows next to the loader's. */
   hostPolicies?: PolicyRow[];
   /** Extra message rules, e.g. to re-tag the host's own warnings as POLICY. */
@@ -108,6 +114,20 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   let camera = options.camera ?? null;
   const stackLabels = createLabelStacker();
   const overlayGroups: THREE.Object3D[] = [];
+  let labelRenderer: CSS2DRenderer | null = null;
+  if (options.labelLayer != null) {
+    labelRenderer = new CSS2DRenderer();
+    labelRenderer.domElement.classList.add('khrdbg-label-layer');
+    options.labelLayer.append(labelRenderer.domElement);
+  }
+  const drawLabels = () => {
+    if (labelRenderer == null || camera == null) return;
+    const { clientWidth, clientHeight } = options.labelLayer!;
+    const size = labelRenderer.getSize();
+    if (size.width !== clientWidth || size.height !== clientHeight) labelRenderer.setSize(clientWidth, clientHeight);
+    // CSS2DRenderer only walks the object it is given, so each overlay group is drawn on its own.
+    for (const group of overlayGroups) labelRenderer.render(group as THREE.Scene, camera);
+  };
   let bindingExpression = 0;
   const overlayObjects: Partial<Record<OverlayName, Overlay>> = {};
   const skeleton = { set: null as string | null, labels: false };
@@ -219,6 +239,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       overlayGroups.length = 0;
       for (const overlay of Object.values(overlayObjects)) if (overlay != null) { overlay.update(); overlayGroups.push(overlay.group); }
       if (camera != null && overlayGroups.length > 0) stackLabels(overlayGroups, camera);
+      drawLabels();
       sinceUpdate += deltaSeconds;
       if (sinceUpdate < UPDATE_INTERVAL) return;
       sinceUpdate = 0;
@@ -260,6 +281,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       disposed = true;
       for (const panel of panels) panel.dispose?.();
       for (const overlay of Object.values(overlayObjects)) overlay?.dispose();
+      labelRenderer?.domElement.remove();
       element.remove();
       legend.element.remove();
       releaseDebugStyle();
