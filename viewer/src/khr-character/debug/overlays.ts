@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
-import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
+import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline, labelStack } from './cameras.ts';
 import { nearestMappedAncestors, retargetChain, unmappedSkinJoints, type RetargetActivity } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
 import { classifyBindingTarget } from './expressions.ts';
@@ -12,6 +12,8 @@ import type { DebugContext } from './panels/context.ts';
 const FILE_COLOUR = DEBUG_TOKENS.classes.file.text;
 const ABSENT_COLOUR = DEBUG_TOKENS.classes.absent.fill;
 const ORDER = 10000;
+/** Normalized-device distance under which two labels are treated as overlapping (about 2% of the viewport). */
+const LABEL_OVERLAP = 0.04;
 const lineMaterial = (color: string, opacity = 1) => new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity });
 
 function label(text: string, cls = ''): THREE.Object3D {
@@ -155,7 +157,8 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
     outline.setAttribute('position', new THREE.Float32BufferAttribute(frustumOutline(fact?.camera != null ? ctx.json?.cameras?.[fact.camera] : null, FRUSTUM_DEPTH), 3));
     const lines = new THREE.LineSegments(outline, lineMaterial(FILE_COLOUR));
     lines.renderOrder = ORDER;
-    frame.add(lines, label(`${fact?.displayName ?? hint.role} · ${hint.role}`));
+    const name = label(`${fact?.displayName ?? hint.role} · ${hint.role}`) as CSS2DObject;
+    frame.add(lines, name);
     group.add(frame);
     let subject: { line: THREE.LineSegments; marker: THREE.LineSegments } | null = null;
     if (hint.targetNode != null) {
@@ -169,9 +172,19 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
       group.add(dashed, ring);
       subject = { line: dashed, marker: ring };
     }
-    return { hint, frame, subject };
+    return { hint, frame, subject, name };
   });
   const a = new THREE.Vector3(), b = new THREE.Vector3();
+  // Hints along one line of sight land on the same screen spot; stack their labels by projected position.
+  const restack = () => {
+    if (ctx.camera == null) return;
+    const anchored = [
+      ...items.map(({ frame, name }) => ({ name, at: frame.visible ? a.setFromMatrixPosition(frame.matrix).project(ctx.camera!).setZ(0).toArray() : null })),
+      ...items.flatMap(({ frame, subject }) => subject == null ? [] : [{ name: subject.marker.children[0] as CSS2DObject, at: frame.visible ? a.copy(subject.marker.position).project(ctx.camera!).setZ(0).toArray() : null }]),
+    ];
+    const rows = labelStack(anchored.map((l) => l.at), LABEL_OVERLAP);
+    anchored.forEach(({ name }, i) => { name.center.y = 1.2 + rows[i] * 1.3; });
+  };
   return {
     group,
     update() {
@@ -188,6 +201,7 @@ export function cameraFrustaOverlay(ctx: DebugContext): Overlay {
           position.needsUpdate = true;
         }
       }
+      restack();
     },
     dispose() { disposeGroup(group); },
   };

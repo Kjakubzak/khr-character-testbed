@@ -1,6 +1,6 @@
 // The viewer's side of the debug module: its keys, its own choices (POLICY rows) and message re-tagging.
 import { VRMRequiredHumanBoneName } from '@pixiv/three-vrm-core';
-import type { MessageRule, PolicyRow, RetargetPolicy } from './khr-character/debug/index.ts';
+import type { DebugFact, MessageRule, PolicyRow, RetargetPolicy } from './khr-character/debug/index.ts';
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>;
 type TargetLike = { tagName: string; isContentEditable: boolean } | null;
@@ -43,3 +43,9 @@ export const viewerRetarget: RetargetPolicy = {
   required: Object.values(VRMRequiredHumanBoneName),
   label: 'this viewer\'s VRM retarget',
 };
+
+/** Runtime facts for the Diag tab; 0 layers means the adapter request failed and three.js fell back to WebGL 2. */
+export const deviceFacts = (maxTextureArrayLayers: number): DebugFact[] => [{
+  label: 'maxTextureArrayLayers of this WebGPU device (limits morph targets per mesh)',
+  value: maxTextureArrayLayers > 0 ? String(maxTextureArrayLayers) : 'unknown: no WebGPU adapter, so three.js renders through its WebGL 2 fallback',
+}];

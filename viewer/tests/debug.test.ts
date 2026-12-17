@@ -8,7 +8,7 @@ import {
   DEBUG_TOKENS_VERSION, LOADER_MESSAGE_RULES, SPEC_REVISION, animationPartition, badgeText, captureConsole, classifyLoadMessage, fileChecks,
   largestMorphTargetCount, legendItems, libraryPolicyRows, summarizeFile, SUBJECT_DASHES, dashedSegments, VIOLATION_BADGE,
 } from '../src/khr-character/debug/index.ts';
-import { debugKeyAction, viewerPolicyRows, viewerMessageRules } from '../src/viewerDebug.ts';
+import { debugKeyAction, deviceFacts, viewerPolicyRows, viewerMessageRules } from '../src/viewerDebug.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
 
 const viewerRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -237,4 +237,9 @@ test('the ✖ SPEC badge text keeps at least 4.5:1 contrast', () => {
   const ratio = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   assert.ok(ratio(VIOLATION_BADGE.background, VIOLATION_BADGE.text) >= 4.5);
   assert.equal(VIOLATION_BADGE.border, '#D55E00');
+});
+
+test('the device fact says when there is no WebGPU adapter instead of showing 0', () => {
+  assert.equal(deviceFacts(2048)[0].value, '2048');
+  assert.match(deviceFacts(0)[0].value, /no WebGPU adapter/);
 });

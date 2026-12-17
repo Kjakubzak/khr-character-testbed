@@ -75,3 +75,9 @@ export function frustumOutline(camera: Record<string, any> | null, depth: number
   out.push(0, y * 1.25, -depth, 0, y, -depth);
   return out;
 }
+
+/** For labels anchored at points: how many earlier labels sit at the same point (within `tolerance`), so each gets its own row. */
+export function labelStack(points: ReadonlyArray<readonly number[] | null>, tolerance = 1e-3): number[] {
+  return points.map((p, i) => p == null ? 0
+    : points.slice(0, i).filter((q) => q != null && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) <= tolerance).length);
+}

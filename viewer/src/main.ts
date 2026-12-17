@@ -39,7 +39,7 @@ import { SamplePicker } from './ui/samplePicker';
 import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
 import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
-import { debugKeyAction, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
+import { debugKeyAction, deviceFacts, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
 import { fitOrbit } from './viewerFraming';
 
 // == basic Three.js stuff =========================================================================
@@ -504,7 +504,7 @@ function setDebugMode(enabled: boolean): void {
     debug = createKHRCharacterDebug({
       ...debugSource, container: drawer, legendContainer: legendHost, scene, camera,
       hostPolicies: viewerPolicyRows(camera), messageRules: viewerMessageRules, topics: viewerParams.debug.topics,
-      facts: [{ label: 'maxTextureArrayLayers of this WebGPU device (limits morph targets per mesh)', value: String(maxTextureArrayLayers) }],
+      facts: deviceFacts(maxTextureArrayLayers),
       legendHint: 'D toggles · Shift+H hides',
       onDriverModeChange: (mode) => setNativeSlidersEnabled(mode === 'direct'),
       onLookThrough: lookThroughHint,
