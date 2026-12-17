@@ -76,6 +76,7 @@ ${Object.keys(c).map((n) => `.khrdbg-root[data-khrdbg-focus="${n}"] [data-khrdbg
 .khrdbg-row:first-of-type { border-top: 0; }
 .khrdbg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .khrdbg-chain { margin-top: 8px; }
+.khrdbg-source { display: block; width: fit-content; margin-top: 3px; }
 .khrdbg-chain td .khrdbg-mono + .khrdbg-mono { margin-left: 4px; }
 .khrdbg-mono { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--khrdbg-text); background: var(--khrdbg-raised); padding: 1px 4px; border-radius: 3px; }
 .khrdbg-muted { color: var(--khrdbg-muted); }

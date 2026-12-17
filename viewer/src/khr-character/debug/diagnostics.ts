@@ -1,25 +1,27 @@
 import type { DebugClass } from './tokens.ts';
 
 export interface LoadMessage { level: 'warn' | 'error'; text: string }
-export interface MessageRule { pattern: RegExp; cls: DebugClass; summary: string; specRef?: string; note?: string }
-export interface DiagnosticRow extends LoadMessage { cls: DebugClass; summary: string; specRef?: string; note?: string }
+/** Where a message is printed: a path relative to the host's source root and text that appears there. */
+export interface MessageSource { file: string; keyword: string }
+export interface MessageRule { pattern: RegExp; cls: DebugClass; summary: string; specRef?: string; note?: string; source?: MessageSource }
+export interface DiagnosticRow extends LoadMessage { cls: DebugClass; summary: string; specRef?: string; note?: string; source?: MessageSource }
 
 /** Known loader-plugin messages. Anything else stays a plain tool warning with its own words. */
 export const LOADER_MESSAGE_RULES: MessageRule[] = [
-  { pattern: /found a single "role"; expected "roles"/, cls: 'warning', summary: 'legacy single "role": hint ignored', specRef: 'NVH:40' },
-  { pattern: /"roles" must be a nonempty array/, cls: 'warning', summary: 'hint ignored: roles missing or empty', specRef: 'NVH:40' },
-  { pattern: /must not be listed in extensionsRequired/, cls: 'warning', summary: 'listed in extensionsRequired; loading continues', note: 'see the File tab for the spec check' },
-  { pattern: /references itself as targetNode/, cls: 'warning', summary: 'self-referencing targetNode ignored: no subject point', note: 'see the File tab for the spec check' },
-  { pattern: /unsupported target extension; preserving metadata/, cls: 'warning', summary: 'metadata kept, no response' },
-  { pattern: /does not have a valid role/, cls: 'warning', summary: 'camera hint skipped: no valid role' },
-  { pattern: /"hint" must be a nonempty string/, cls: 'warning', summary: 'look-at hint treated as omitted' },
+  { pattern: /found a single "role"; expected "roles"/, cls: 'warning', summary: 'legacy single "role": hint ignored', specRef: 'NVH:40', source: { file: 'khr-character/visibility-hint/parseVisibilityHintRoles.ts', keyword: 'found a single "role"; expected "roles"' } },
+  { pattern: /"roles" must be a nonempty array/, cls: 'warning', summary: 'hint ignored: roles missing or empty', specRef: 'NVH:40', source: { file: 'khr-character/visibility-hint/parseVisibilityHintRoles.ts', keyword: '"roles" must be a nonempty array' } },
+  { pattern: /must not be listed in extensionsRequired/, cls: 'warning', summary: 'listed in extensionsRequired; loading continues', note: 'see the File tab for the spec check', source: { file: 'khr-character/visibility-hint/parseVisibilityHintRoles.ts', keyword: 'must not be listed in extensionsRequired' } },
+  { pattern: /references itself as targetNode/, cls: 'warning', summary: 'self-referencing targetNode ignored: no subject point', note: 'see the File tab for the spec check', source: { file: 'khr-character/camera-hint/KHRNodeCameraHintLoaderPlugin.ts', keyword: 'references itself as targetNode' } },
+  { pattern: /unsupported target extension; preserving metadata/, cls: 'warning', summary: 'metadata kept, no response', source: { file: 'khr-character/expressions/KHRCharacterExpressionLoaderPlugin.ts', keyword: 'unsupported target extension; preserving metadata' } },
+  { pattern: /does not have a valid role/, cls: 'warning', summary: 'camera hint skipped: no valid role', source: { file: 'khr-character/camera-hint/KHRNodeCameraHintLoaderPlugin.ts', keyword: 'does not have a valid role' } },
+  { pattern: /"hint" must be a nonempty string/, cls: 'warning', summary: 'look-at hint treated as omitted', source: { file: 'khr-character/lookat-target/KHRNodeLookatTarget.ts', keyword: '"hint" must be a nonempty string' } },
 ];
 
 export function classifyLoadMessage(message: LoadMessage, hostRules: readonly MessageRule[] = []): DiagnosticRow {
   const rule = [...hostRules, ...LOADER_MESSAGE_RULES].find((r) => r.pattern.test(message.text));
   return rule == null
     ? { ...message, cls: 'warning', summary: message.text }
-    : { ...message, cls: rule.cls, summary: rule.summary, specRef: rule.specRef, note: rule.note };
+    : { ...message, cls: rule.cls, summary: rule.summary, specRef: rule.specRef, note: rule.note, source: rule.source };
 }
 
 const format = (args: unknown[]): string => args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : JSON.stringify(a) ?? String(a))).join(' ');

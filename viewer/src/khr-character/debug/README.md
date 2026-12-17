@@ -71,7 +71,7 @@ setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), set
 | `messages`, `loadError` | Output of `captureConsole()` around the load |
 | `scene`, `camera` | Where overlays are drawn and which camera the host renders with |
 | `hostPolicies` | The host's own choices as `{ setting, value, ref: { file, keyword }, specRef }` rows |
-| `messageRules` | Extra `{ pattern, cls, summary, specRef }` rules, e.g. to tag the host's warnings as `POLICY` |
+| `messageRules` | Extra `{ pattern, cls, summary, specRef, source: { file, keyword } }` rules, e.g. to tag the host's warnings as `POLICY`; `source` names the file that prints the message (no line numbers, which would go stale) |
 | `facts` | Runtime facts (device limits) shown as `THREE.JS` rows |
 | `topics` | Tabs and overlays to open first (`policy`, `file`, `diagnostics`, `expressions`, `skeleton`, `cameras`) |
 | `onLookThrough`, `onBackToOrbit` | Let the Cam tab render through a hint; the host decides fitting, near/far and orbit |

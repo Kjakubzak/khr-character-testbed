@@ -46,6 +46,7 @@ test('?debug=diagnostics shows the hero legacy-role warnings; Shift+H hides all 
   await expect(inspector.locator('[role="tab"][aria-selected="true"]')).toHaveText(/Diag/);
   await expect(inspector).toContainText('legacy single "role": hint ignored');
   await expect(inspector).toContainText('NVH:40');
+  await expect(inspector.locator('.khrdbg-source', { hasText: 'parseVisibilityHintRoles.ts' }).first()).toBeVisible();
   await page.keyboard.press('Shift+H');
   await expect(inspector).toBeHidden();
   await expect(page.locator('.khrdbg-legend')).toBeHidden();

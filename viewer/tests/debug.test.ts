@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEBUG_TOKENS_VERSION, SPEC_REVISION, animationPartition, badgeText, captureConsole, classifyLoadMessage, fileChecks,
+  DEBUG_TOKENS_VERSION, LOADER_MESSAGE_RULES, SPEC_REVISION, animationPartition, badgeText, captureConsole, classifyLoadMessage, fileChecks,
   largestMorphTargetCount, legendItems, libraryPolicyRows, summarizeFile, SUBJECT_DASHES, dashedSegments, VIOLATION_BADGE,
 } from '../src/khr-character/debug/index.ts';
 import { debugKeyAction, viewerPolicyRows, viewerMessageRules } from '../src/viewerDebug.ts';
@@ -85,6 +85,18 @@ test('load messages: loader rows are THREE.JS warnings, host rules re-tag viewer
   const retagged = classifyLoadMessage(skip, viewerMessageRules);
   assert.equal(retagged.cls, 'policy'); assert.equal(retagged.specRef, 'SK:68');
   assert.equal(classifyLoadMessage({ level: 'error', text: 'something else' }).cls, 'warning');
+});
+
+test('message rules name the file that prints each message, by text rather than line number', () => {
+  for (const rule of [...LOADER_MESSAGE_RULES, ...viewerMessageRules]) {
+    assert.ok(rule.source != null, `${rule.summary}: no source`);
+    assert.ok(!path.isAbsolute(rule.source.file));
+    const source = fs.readFileSync(path.join(viewerRoot, 'src', rule.source.file), 'utf8');
+    assert.ok(source.includes(rule.source.keyword), `${rule.summary}: ${rule.source.file} no longer contains ${rule.source.keyword}`);
+  }
+  const legacy = classifyLoadMessage({ level: 'warn', text: 'X: "roles" must be a nonempty array of nonempty strings (found a single "role"; expected "roles"). Ignoring this hint.' });
+  assert.equal(legacy.source?.file, 'khr-character/visibility-hint/parseVisibilityHintRoles.ts');
+  assert.equal(classifyLoadMessage({ level: 'warn', text: 'something else' }).source, undefined);
 });
 
 test('captureConsole collects warnings during an async load and restores the console', async () => {

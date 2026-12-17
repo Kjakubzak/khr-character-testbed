@@ -30,9 +30,9 @@ export const viewerPolicyRows = (camera: { fov: number; near: number; far: numbe
 
 /** The viewer's retarget helper speaks in rule words; these are its own choices, not spec rules. */
 export const viewerMessageRules: MessageRule[] = [
-  { pattern: /Bone "(leftEye|rightEye|jaw)" must not be included/, cls: 'policy', summary: 'skipped by this viewer\'s retarget; the spec permits this association', specRef: 'SK:68' },
-  { pattern: /Required bone "[^"]+" is missing/, cls: 'policy', summary: 'VRM retarget refused: a VRM-required bone has no role', specRef: 'SK:68' },
-  { pattern: /Skeletal rig mapping "vrm1_humanoid" is not available/, cls: 'policy', summary: 'VRM animation not played: this viewer retargets only vrm1_humanoid' },
+  { pattern: /Bone "(leftEye|rightEye|jaw)" must not be included/, cls: 'policy', summary: 'skipped by this viewer\'s retarget; the spec permits this association', specRef: 'SK:68', source: { file: 'createKHRCharacterVRMHumanoidRestPose.ts', keyword: 'must not be included in the "vrmHumanoid" mapping' } },
+  { pattern: /Required bone "[^"]+" is missing/, cls: 'policy', summary: 'VRM retarget refused: a VRM-required bone has no role', specRef: 'SK:68', source: { file: 'createKHRCharacterVRMHumanoidRestPose.ts', keyword: 'Invalid VRM humanoid mapping: Required bone' } },
+  { pattern: /Skeletal rig mapping "vrm1_humanoid" is not available/, cls: 'policy', summary: 'VRM animation not played: this viewer retargets only vrm1_humanoid', source: { file: 'main.ts', keyword: 'Skeletal rig mapping "vrm1_humanoid" is not available' } },
 ];
 
 /** This viewer's VRM animation retarget (createKHRCharacterVRMHumanoidRestPose.ts), as the Skel tab reports it. */
