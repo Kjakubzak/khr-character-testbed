@@ -19,7 +19,7 @@ export const viewerPolicyRows = (camera: { fov: number; near: number; far: numbe
   { setting: 'Camera', value: `fov ${camera.fov}°, near ${camera.near}, far ${camera.far}; starts at (0, 1, 3) looking at (0, 1, 0)`, ref: { file: 'main.ts', keyword: 'new THREE.PerspectiveCamera(30' }, specRef: 'CAM:121-134' },
   { setting: 'Lighting', value: 'one directional light, intensity π, no environment map', ref: { file: 'main.ts', keyword: 'new THREE.DirectionalLight(0xffffff, Math.PI)' } },
   { setting: 'Background', value: 'black clear colour', ref: { file: 'main.ts', keyword: 'renderer.setClearColor(0x000000, 1)' } },
-  { setting: 'Visibility role logic', value: 'first-person view applies first_person, every other view third_person; no_role_logic applies every standard role', ref: { file: 'main.ts', keyword: "'no_role_logic'" }, specRef: 'NVH:47,83' },
+  { setting: 'Visibility role logic', value: 'first-person view applies first_person, every other view third_person; no_role_logic applies every standard role', ref: { file: 'main.ts', keyword: "'no_role_logic'" }, specRef: 'NVH:47,49' },
   { setting: 'VRM animation retarget', value: 'reads only vrm1_humanoid; skips leftEye, rightEye and jaw; rest data from a tagged t_pose when present', ref: { file: 'createKHRCharacterVRMHumanoidRestPose.ts', keyword: "get('vrm1_humanoid')" }, specRef: 'RP:142' },
   { setting: 'Ordinary clips', value: 'never played on their own; one plays only when picked under Embedded clip', ref: { file: 'main.ts', keyword: 'clipMixer.clipAction(clip).play()' }, specRef: 'EX:121' },
   { setting: 'Look-at mode', value: 'drives gaze only through VRMC_character_expression_lookat (a vendor extension)', ref: { file: 'main.ts', keyword: "lookAtMode: 'none'" }, specRef: 'LA:63-75' },

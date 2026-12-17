@@ -1,7 +1,7 @@
 [
   {
     "id": "hero",
-    "title": "VRoid example (bundled)",
+    "title": "VRoid example",
     "group": "Characters",
     "file": "khr-character-example.glb",
     "url": null,

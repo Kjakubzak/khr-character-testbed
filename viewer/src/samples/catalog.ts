@@ -72,14 +72,19 @@ export function motionCreditForClip(clipName: string, credits: Record<string, st
   return null;
 }
 
-/** What the footer shows: the file's credit, plus a motion line only while a credited clip plays. */
-export function creditLines(entry: SampleEntry | null, activeClips: readonly string[]): { primary: string | null; motion: string[] } {
+/**
+ * What the footer shows: the file's credit, plus a motion line only while a clip the catalogue credits plays.
+ * A clip-name prefix alone is no provenance, so an unknown file only gets a hint.
+ */
+export function creditLines(entry: SampleEntry | null, activeClips: readonly string[]): { primary: string | null; motion: string[]; hint?: string } {
   const motion = new Set<string>();
   for (const clip of activeClips) {
-    const credit = entry?.motionCredits.find((m) => m.clips.includes(clip))?.credit ?? motionCreditForClip(clip);
+    const credit = entry?.motionCredits.find((m) => m.clips.includes(clip))?.credit;
     if (credit != null) motion.add(credit);
   }
-  return { primary: entry?.credit ?? null, motion: [...motion] };
+  const result: { primary: string | null; motion: string[]; hint?: string } = { primary: entry?.credit ?? null, motion: [...motion] };
+  if (entry == null && activeClips.some((clip) => motionCreditForClip(clip) != null)) result.hint = 'provenance unknown; clip names suggest CMU/100STYLE motion';
+  return result;
 }
 
 /** Every credit the shipped bytes need, playing or not. */

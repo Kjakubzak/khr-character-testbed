@@ -69,3 +69,14 @@ test('a large sample with no local copy is marked as a Git LFS download and is n
   await expect(page.locator('#sample-select option[value="pubchar"]')).toHaveAttribute('title', "downloads 34.1 MB from the testbed's Git LFS");
   expect(remote).toEqual([]);
 });
+
+test('the default option text is not cut off', async ({ page }) => {
+  await page.goto(viewer);
+  await ready(page, 'hero');
+  expect(await page.locator('#sample-select').evaluate((select: HTMLSelectElement) => {
+    const probe = document.createElement('span'); probe.style.font = getComputedStyle(select).font;
+    probe.textContent = select.selectedOptions[0].textContent; document.body.append(probe);
+    const width = probe.getBoundingClientRect().width; probe.remove();
+    return width <= select.clientWidth - 38;
+  })).toBe(true);
+});

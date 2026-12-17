@@ -134,6 +134,8 @@ test('policy rows: every code reference still points at its keyword', () => {
   }
   assert.ok(rows.some((row) => row.setting === 'Scale composition' && row.value.includes('follows the SHOULD in JT:98 / TT:111')));
   assert.equal(viewerPolicyRows({ fov: 45, near: 0.1, far: 20 })[0].value.startsWith('fov 45°'), true);
+  // Role logic is NVH:47 (the application decides) and NVH:49 (no logic: every standard role applies).
+  assert.equal(rows.find((row) => row.setting === 'Visibility role logic')!.specRef, 'NVH:47,49');
 });
 
 test('URL ?debug= and the D / Shift+H keys', () => {

@@ -9,6 +9,8 @@ test('Debug off builds nothing; D toggles it; D is ignored while typing', async 
   await ready(page, 'hero');
   await expect(page.locator('.lil-gui').first()).toContainText('Debug mode');
   await expect(page.locator('[class*="khrdbg-"]')).toHaveCount(0);
+  expect(await page.evaluate(() => { const names: string[] = []; (window as any).khrViewer.scene.traverse((o: any) => { if (/^khrdbg/.test(o.name)) names.push(o.name); }); return names; })).toEqual([]);
+  expect(await page.locator('#khrdbg-style').count()).toBe(0);
   await page.locator('.lil-gui input[type="text"], .lil-gui input[type="number"]').first().focus();
   await page.keyboard.press('d');
   await expect(page.locator('[class*="khrdbg-"]')).toHaveCount(0);

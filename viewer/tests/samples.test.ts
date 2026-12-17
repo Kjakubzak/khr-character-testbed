@@ -131,6 +131,9 @@ test('credit lines: primary credit always, motion lines only while a matching cl
   assert.deepEqual(creditLines(pubchar, ['CMU_02_01']), { primary: PUBCHAR_CREDIT, motion: [tokens.motionCredits.CMU_] });
   assert.deepEqual(creditLines(pubchar, ['dance']), { primary: PUBCHAR_CREDIT, motion: [] });
   assert.deepEqual(creditLines(null, []), { primary: null, motion: [] });
+  // An unknown file gets no dataset credit from a clip-name prefix alone.
+  assert.deepEqual(creditLines(null, ['CMU_02_01']), { primary: null, motion: [], hint: 'provenance unknown; clip names suggest CMU/100STYLE motion' });
+  assert.deepEqual(creditLines(byId.get('SC-Face')!, ['Neutral_X']).motion, []);
   assert.deepEqual(fileCredits(pubchar), [PUBCHAR_CREDIT, tokens.motionCredits.CMU_, tokens.motionCredits.Neutral_]);
 });
 

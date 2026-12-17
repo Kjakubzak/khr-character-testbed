@@ -34,7 +34,7 @@ export class CreditsFooter {
   public setExtra(extra: ExtraCredit[]): void { this.extra = extra; this.render(); }
 
   private render(): void {
-    const { primary, motion } = creditLines(this.entry, this.activeClips);
+    const { primary, motion, hint } = creditLines(this.entry, this.activeClips);
     if (primary == null && this.unknownFile == null && this.extra.length === 0) { this.root.replaceChildren(); return; }
     const lines = el('div', 'credits-lines');
     if (primary != null) {
@@ -45,6 +45,7 @@ export class CreditsFooter {
       lines.append(el('div', 'credits-primary credits-unknown', `${this.unknownFile}: provenance unknown, no credits known`));
     }
     for (const text of motion) lines.append(el('div', 'credits-motion', text));
+    if (hint != null) lines.append(el('div', 'credits-motion credits-unknown', hint));
     for (const extra of this.extra) {
       const line = el('div', 'credits-motion credits-extra');
       line.append(extra.href != null ? link(extra.text, extra.href) : document.createTextNode(extra.text));

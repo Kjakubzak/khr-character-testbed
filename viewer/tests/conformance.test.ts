@@ -18,11 +18,11 @@ const source = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'SOURCE.json'),
 const EXPECTED_SKIPS: Record<string, Record<string, string>> = {
   'CAM-Default': {
     'several default_view hints: the lowest node index wins':
-      'the viewer does not choose a default view from camera hints; it only shows the first_person hint',
+      'the viewer never switches to a default view on its own; Debug mode only marks the recommended default_view',
     'unrecognized custom roles stay out of default affordances':
-      'the viewer has no default camera affordances (no camera-hint menu)',
+      'the viewer offers no default camera affordances; Debug mode lists every hint, custom roles included, for diagnosis only',
     'a host that recognizes the custom role may surface it':
-      'the viewer has no default camera affordances (no camera-hint menu)',
+      'the viewer recognizes no custom camera role',
   },
 };
 
