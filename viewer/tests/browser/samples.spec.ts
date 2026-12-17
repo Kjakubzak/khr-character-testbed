@@ -124,3 +124,23 @@ test('point-like conformance fixtures are framed from a sensible distance', asyn
     expect(distance).toBeGreaterThan(1);
   }
 });
+
+test('with the inspector open, a sample is framed in the part of the canvas the panels leave free', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus&debug=file`);
+  await ready(page, 'SC-FacePlus');
+  await page.locator('#frame-subject').click();
+  const fit = await page.evaluate(() => {
+    const { scene, camera, THREE } = (window as any).khrViewer;
+    const root = scene.children.find((o: any) => o.userData.khrViewerFile != null);
+    const box = new THREE.Box3().setFromObject(root);
+    let minX = Infinity, maxX = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+      const x = (p.x + 1) / 2 * innerWidth;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    }
+    return { minX, maxX, left: document.getElementById('debug-drawer')!.getBoundingClientRect().right, right: document.querySelector('.lil-gui.root')!.getBoundingClientRect().left };
+  });
+  expect(fit.minX).toBeGreaterThan(fit.left);
+  expect(fit.maxX).toBeLessThan(fit.right);
+});

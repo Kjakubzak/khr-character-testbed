@@ -23,3 +23,11 @@ export function fitOrbit(box: { min: Vec3; max: Vec3 }, direction: Vec3, fovYDeg
     far: Math.max(lens.far, (distance + radius) * 1.5),
   };
 }
+
+/** Narrowest free width, in pixels, framing will assume. */
+const MIN_FREE_WIDTH = 120;
+
+/** How far to shift the view right so its centre sits between panels covering `insets` px of each side, and the free aspect. */
+export function freeViewport(width: number, height: number, insets: { left: number; right: number }): { shift: number; aspect: number } {
+  return { shift: (insets.left - insets.right) / 2, aspect: Math.max(width - insets.left - insets.right, MIN_FREE_WIDTH) / height };
+}

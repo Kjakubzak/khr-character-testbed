@@ -1,7 +1,7 @@
 // The viewer's own framing choice: fit the orbit camera to a subject's bounds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fitOrbit } from '../src/viewerFraming.ts';
+import { fitOrbit, freeViewport } from '../src/viewerFraming.ts';
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 
@@ -30,4 +30,10 @@ test('fitOrbit treats point-like bounds as a half-metre subject instead of landi
   const point = fitOrbit({ min: [0, 1, 0], max: [0, 1, 0] }, [0, 0, 1], 30, 1, { near: 0.1, far: 20 })!;
   near(point.position[2], 0.5 * 1.15 / Math.sin(15 * Math.PI / 180));
   assert.deepEqual([point.near, point.far], [0.1, 20]);
+});
+
+test('freeViewport centres the view between the panels and reports the free aspect', () => {
+  assert.deepEqual(freeViewport(1200, 800, { left: 460, right: 270 }), { shift: 95, aspect: 470 / 800 });
+  assert.deepEqual(freeViewport(1200, 800, { left: 0, right: 0 }), { shift: 0, aspect: 1.5 });
+  assert.equal(freeViewport(300, 800, { left: 280, right: 270 }).aspect, 120 / 800);
 });

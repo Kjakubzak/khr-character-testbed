@@ -40,7 +40,7 @@ import { CreditsFooter, type ExtraCredit } from './ui/credits';
 import { applyVariables, lilGuiVariables, panelCssVariables } from './ui/theme';
 import { captureConsole, createKHRCharacterDebug, type KHRCharacterDebug, type KHRCharacterDebugSource, type LoadMessage, type LookThroughView, type OverlayName, type RetargetActivity } from './khr-character/debug/index';
 import { debugKeyAction, deviceFacts, viewerMessageRules, viewerPolicyRows, viewerRetarget } from './viewerDebug';
-import { fitOrbit } from './viewerFraming';
+import { fitOrbit, freeViewport } from './viewerFraming';
 
 // == basic Three.js stuff =========================================================================
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -93,6 +93,7 @@ function lookThroughHint(view: LookThroughView): void {
     const halfHeight = (ortho.top - ortho.bottom) / 2;
     ortho.left = -halfHeight * aspect; ortho.right = halfHeight * aspect;
   }
+  hintCamera.clearViewOffset();
   hintCamera.updateProjectionMatrix();
   hintCamera.matrixAutoUpdate = false;
   hintCamera.matrix.copy(view.frame);
@@ -139,12 +140,28 @@ function subjectBox(extra: THREE.Vector3[] = []): THREE.Box3 {
   return box;
 }
 
+// While the inspector is open, the orbit view is centred, and framing fitted, between the drawer and the Controls panel.
+function viewportInsets(): { left: number; right: number } {
+  const drawer = document.getElementById('debug-drawer');
+  if (!paramsDebug.debugMode || debugHidden || drawer == null) return { left: 0, right: 0 };
+  return { left: drawer.getBoundingClientRect().right, right: window.innerWidth - gui.domElement.getBoundingClientRect().left };
+}
+
+function applyViewOffset(): { aspect: number } {
+  const { shift, aspect } = freeViewport(window.innerWidth, window.innerHeight, viewportInsets());
+  if (shift === 0) camera.clearViewOffset();
+  else camera.setViewOffset(window.innerWidth, window.innerHeight, -shift, 0, window.innerWidth, window.innerHeight);
+  camera.updateProjectionMatrix();
+  return { aspect };
+}
+
 // Fitting is this viewer's choice; the bundled example keeps the authored start so its first frame never changes.
 function frameSubject(extra: THREE.Vector3[] = []): void {
   const box = subjectBox(extra);
   const direction = camera.position.clone().sub(controls.target);
   if (direction.lengthSq() === 0) direction.set(0, 0, 1);
-  const fit = fitOrbit({ min: box.min.toArray(), max: box.max.toArray() }, direction.toArray(), camera.fov, camera.aspect, ORBIT_START);
+  const { aspect } = applyViewOffset();
+  const fit = fitOrbit({ min: box.min.toArray(), max: box.max.toArray() }, direction.toArray(), camera.fov, aspect, ORBIT_START);
   if (fit != null) applyOrbit(new THREE.Vector3(...fit.position), new THREE.Vector3(...fit.target), fit.near, fit.far);
 }
 
@@ -559,6 +576,7 @@ function setDebugMode(enabled: boolean): void {
     backToOrbit();
   }
   document.body.classList.toggle('debug-on', enabled && !debugHidden);
+  applyViewOffset();
 }
 
 window.addEventListener('keydown', (event) => {
@@ -568,6 +586,7 @@ window.addEventListener('keydown', (event) => {
     debugHidden = !debugHidden;
     debug.setHidden(debugHidden);
     document.body.classList.toggle('debug-on', !debugHidden);
+    applyViewOffset();
   }
 });
 
