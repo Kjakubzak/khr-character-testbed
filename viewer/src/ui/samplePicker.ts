@@ -51,7 +51,7 @@ export class SamplePicker {
 
   private optionText(entry: SampleEntry, missing = false): string {
     const where = missing ? ' (not fetched)' : this.remote.has(entry.id) ? ' · downloads' : '';
-    return `${entry.title} · ${formatBytes(entry.bytes)} · ${shortLicence(entry.spdx)}${where}`;
+    return [entry.title, formatBytes(entry.bytes), shortLicence(entry.spdx)].filter(Boolean).join(' · ') + where;
   }
 
   /** A fetched sample with no copy on this server would come from the testbed's Git LFS. */
@@ -82,7 +82,9 @@ export class SamplePicker {
     this.meta.replaceChildren();
     this.note.textContent = entry != null && this.remote.has(entry.id) ? remoteNote(entry) : '';
     if (entry != null) {
-      this.meta.append(el('span', 'chip chip-strong', formatBytes(entry.bytes)), el('span', 'chip chip-dot', shortLicence(entry.spdx)));
+      if (entry.bytes != null) this.meta.append(el('span', 'chip chip-strong', formatBytes(entry.bytes)));
+      this.meta.append(el('span', 'chip chip-dot', shortLicence(entry.spdx)));
+      if (entry.availability === 'fixture') this.meta.append(el('span', 'chip', 'conformance fixture'));
       if (entry.availability === 'fetched') this.meta.append(el('span', 'chip', 'fetched sample'));
       if (entry.availability === 'committed') this.meta.append(el('span', 'chip', 'in repository'));
     }

@@ -1,7 +1,7 @@
 import tokens from '../khr-character/debug/tokens.json' with { type: 'json' };
 import type { SampleFeatures } from '../khr-character/debug/semantics/fileSummary.ts';
 
-export type SampleAvailability = 'bundled' | 'committed' | 'fetched' | 'local-only';
+export type SampleAvailability = 'bundled' | 'committed' | 'fetched' | 'local-only' | 'fixture';
 export interface MotionCredit { clips: string[]; credit: string }
 export interface SampleEntry {
   id: string;
@@ -12,7 +12,8 @@ export interface SampleEntry {
   url: string | null;
   /** Pinned public URL used when the same-origin copy is absent. */
   remoteUrl?: string;
-  bytes: number;
+  /** null for conformance fixtures, whose SOURCE.json pins a hash only. */
+  bytes: number | null;
   sha256: string;
   spdx: string;
   licenseUrl: string;
@@ -20,15 +21,16 @@ export interface SampleEntry {
   modified: boolean;
   motionCredits: MotionCredit[];
   source: { repo: string; commit: string; path: string };
-  features: SampleFeatures;
+  /** null when not precomputed; the viewer derives chips from the loaded file. */
+  features: SampleFeatures | null;
   availability: SampleAvailability;
   /** Listed only with ?samples=all. */
   hidden?: boolean;
   note?: string;
 }
 
-const AVAILABILITY: SampleAvailability[] = ['bundled', 'committed', 'fetched', 'local-only'];
-const GROUP_ORDER = ['Characters', 'CC0 characters', 'Synthetic (CC0)', 'Visibility (CC0)'];
+const AVAILABILITY: SampleAvailability[] = ['bundled', 'committed', 'fetched', 'local-only', 'fixture'];
+const GROUP_ORDER = ['Characters', 'CC0 characters', 'Synthetic (CC0)', 'Visibility (CC0)', 'Conformance (CC0)'];
 
 export function validateCatalog(entries: readonly SampleEntry[]): string[] {
   const errors: string[] = [];
@@ -42,7 +44,7 @@ export function validateCatalog(entries: readonly SampleEntry[]): string[] {
     }
     if (!GROUP_ORDER.includes(entry.group)) errors.push(`${id}: unknown group ${entry.group}`);
     if (!AVAILABILITY.includes(entry.availability)) errors.push(`${id}: unknown availability ${entry.availability}`);
-    if (!Number.isInteger(entry.bytes) || entry.bytes <= 0) errors.push(`${id}: bytes must be a positive integer`);
+    if (entry.bytes === null ? entry.availability !== 'fixture' : !Number.isInteger(entry.bytes) || entry.bytes <= 0) errors.push(`${id}: bytes must be a positive integer`);
     if (!/^[0-9a-f]{64}$/.test(entry.sha256)) errors.push(`${id}: sha256 must be 64 lowercase hex digits`);
     if (entry.availability === 'bundled' ? entry.url !== null : typeof entry.url !== 'string') errors.push(`${id}: url does not fit availability`);
     if (entry.remoteUrl != null && entry.availability !== 'fetched') errors.push(`${id}: only fetched samples have a remote URL`);
@@ -91,7 +93,8 @@ export function creditLines(entry: SampleEntry | null, activeClips: readonly str
 export const fileCredits = (entry: SampleEntry): string[] =>
   [...new Set([entry.credit, ...entry.motionCredits.map((m) => m.credit)])];
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number | null): string {
+  if (bytes == null) return '';
   if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
   if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
   return `${bytes} B`;

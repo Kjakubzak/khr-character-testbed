@@ -80,3 +80,14 @@ test('the default option text is not cut off', async ({ page }) => {
     return width <= select.clientWidth - 38;
   })).toBe(true);
 });
+
+test('a conformance fixture loads from the picker with its credit', async ({ page }) => {
+  await page.goto(viewer);
+  await ready(page, 'hero');
+  await expect(page.locator('#sample-select optgroup[label="Conformance (CC0)"] option')).toHaveCount(12);
+  await page.locator('#sample-select').selectOption('conformance/SUP-Overlap');
+  await ready(page, 'conformance/SUP-Overlap');
+  await expect(page.locator('#sample-status')).toContainText('SHA-256 matches');
+  await expect(page.locator('#credits')).toContainText('Conformance fixture (CC0)');
+  await expect(page.locator('#sample-chips')).toContainText('expression');
+});

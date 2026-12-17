@@ -14,6 +14,7 @@ import {
 } from '../src/samples/catalog.ts';
 import { createLoadSequencer, isAbortError, loadSampleBytes, sampleSources, verifySampleBytes } from '../src/samples/loadSample.ts';
 import { parseViewerParams } from '../src/viewerParams.ts';
+import { conformanceEntries } from '../src/samples/conformance.ts';
 import { parseGltfJson } from '../src/khr-character/debug/semantics/gltfJson.ts';
 import { sampleFeatures, summarizeFile } from '../src/khr-character/debug/semantics/fileSummary.ts';
 import { planSampleSource, sampleDestination } from '../scripts/fetch-samples.mjs';
@@ -287,4 +288,32 @@ test('the viewer theme comes from the token panel block', async () => {
   assert.equal(gui['--background-color'], tokens.panel.surface);
   assert.equal(gui['--focus-color'], tokens.panel.accent);
   assert.equal(gui['--widget-height'], '22px');
+});
+
+test('the 12 valid conformance fixtures join the picker; invalid/ stays out', () => {
+  const root = path.join(viewerRoot, 'tests/fixtures/conformance');
+  const conformanceSource = JSON.parse(fs.readFileSync(path.join(root, 'SOURCE.json'), 'utf8'));
+  // The same keys import.meta.glob('../../tests/fixtures/conformance/**/*.gltf') yields from src/samples/.
+  const glob: Record<string, string> = {};
+  for (const dir of fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+    for (const name of fs.readdirSync(path.join(root, dir.name)).filter((n) => n.endsWith('.gltf'))) glob[`../../tests/fixtures/conformance/${dir.name}/${name}`] = `/assets/${name}`;
+  }
+  assert.ok(Object.keys(glob).some((k) => k.includes('/invalid/')));
+  const fixtures = conformanceEntries(glob, conformanceSource);
+  assert.equal(fixtures.length, 12);
+  assert.deepEqual(validateCatalog(fixtures), []);
+  assert.ok(fixtures.every((e) => e.group === 'Conformance (CC0)' && e.credit === 'Conformance fixture (CC0)' && e.spdx === 'CC0-1.0' && e.availability === 'fixture'));
+  const cam = fixtures.find((e) => e.id === 'conformance/CAM-Default')!;
+  assert.equal(cam.url, '/assets/CAM-Default.gltf');
+  assert.equal(cam.sha256, conformanceSource.files['CAM-Default/CAM-Default.gltf']);
+  assert.equal(cam.source.commit, conformanceSource.commit);
+  assert.equal(cam.bytes, null);
+  assert.deepEqual(groupSamples([...entries, ...fixtures]).map((g) => g.group).at(-1), 'Conformance (CC0)');
+});
+
+test('a fixture with no recorded size is checked by SHA-256 only', async () => {
+  const bytes = new Uint8Array([5, 6, 7]);
+  assert.equal((await verifySampleBytes(bytes, { bytes: null, sha256: sha256(bytes) }, { secure: true })).status, 'verified');
+  assert.equal((await verifySampleBytes(bytes, { bytes: null, sha256: '0'.repeat(64) }, { secure: true })).status, 'mismatch');
+  assert.equal(formatBytes(null), '');
 });

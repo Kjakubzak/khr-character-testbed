@@ -42,9 +42,9 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 export const canHash = (): boolean => globalThis.isSecureContext !== false && globalThis.crypto?.subtle != null;
 
-export async function verifySampleBytes(bytes: Uint8Array, expected: { bytes: number; sha256: string }, env: { secure: boolean }): Promise<Verification> {
-  if (bytes.length !== expected.bytes) return { status: 'mismatch', detail: `size ${bytes.length} B, expected ${expected.bytes} B` };
-  if (!env.secure) return { status: 'size-checked', detail: 'size checked, hash unverified' };
+export async function verifySampleBytes(bytes: Uint8Array, expected: { bytes: number | null; sha256: string }, env: { secure: boolean }): Promise<Verification> {
+  if (expected.bytes != null && bytes.length !== expected.bytes) return { status: 'mismatch', detail: `size ${bytes.length} B, expected ${expected.bytes} B` };
+  if (!env.secure) return { status: 'size-checked', detail: expected.bytes != null ? 'size checked, hash unverified' : 'hash unverified' };
   const sha256 = await sha256Hex(bytes);
   return sha256 === expected.sha256
     ? { status: 'verified', detail: 'SHA-256 matches the catalogue', sha256 }
@@ -92,12 +92,12 @@ export async function loadSampleBytes(entry: SampleEntry, options: LoadSampleOpt
   const sources = sampleSources(entry, options);
   let chosen = sources.find((source) => source.origin !== 'same-origin');
   if (sources[0]?.origin === 'same-origin') {
-    const trusted = entry.availability === 'committed';
-    if (trusted || await isSamplePresent(sources[0].url, entry.bytes, fetchImpl, options.signal)) chosen = sources[0];
+    const trusted = entry.availability === 'committed' || entry.availability === 'fixture';
+    if (trusted || await isSamplePresent(sources[0].url, entry.bytes ?? 0, fetchImpl, options.signal)) chosen = sources[0];
   }
   options.signal?.throwIfAborted();
   if (chosen == null) throw new Error(`${entry.title} is not fetched: run npm run fetch-samples${entry.remoteUrl ? '' : ' with KHR_TESTBED_DIR set'}`);
-  const bytes = await fetchWithProgress(chosen.url, entry.bytes, fetchImpl, options.onProgress, options.signal);
+  const bytes = await fetchWithProgress(chosen.url, entry.bytes ?? 0, fetchImpl, options.onProgress, options.signal);
   const verification = await verifySampleBytes(bytes, entry, { secure: options.secure ?? canHash() });
   if (verification.status === 'mismatch') throw new Error(`${entry.title}: ${verification.detail}`);
   return { bytes, sourceUrl: chosen.url, origin: chosen.origin, verification };

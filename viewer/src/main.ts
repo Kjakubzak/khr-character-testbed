@@ -31,6 +31,8 @@ import tokens from './khr-character/debug/tokens.json' with { type: 'json' };
 import { findSampleByHash, listSamples, type SampleEntry } from './samples/catalog';
 import { canHash, createLoadSequencer, isAbortError, isSamplePresent, loadSampleBytes, sha256Hex } from './samples/loadSample';
 import { parseViewerParams } from './viewerParams';
+import { conformanceEntries } from './samples/conformance';
+import conformanceSource from '../tests/fixtures/conformance/SOURCE.json' with { type: 'json' };
 import { parseGltfJson } from './khr-character/debug/semantics/gltfJson';
 import { sampleFeatures, summarizeFile, type FileSummary } from './khr-character/debug/semantics/fileSummary';
 import { SamplePicker } from './ui/samplePicker';
@@ -348,7 +350,10 @@ async function handleLoadGLTF(url: string, isCurrent: () => boolean = () => true
 
 // == samples, credits and embedded clips ==========================================================
 const viewerParams = parseViewerParams(location.search);
-const catalogEntries = catalog as SampleEntry[];
+const conformanceFixtures = conformanceEntries(
+  import.meta.glob('../tests/fixtures/conformance/*/*.gltf', { query: '?url', import: 'default', eager: true }) as Record<string, string>,
+  conformanceSource);
+const catalogEntries = [...(catalog as SampleEntry[]), ...conformanceFixtures];
 const listedSamples = listSamples(catalogEntries, { all: viewerParams.samplesAll });
 const credits = new CreditsFooter();
 const picker = new SamplePicker(listedSamples, (entry) => { void loadSampleEntry(entry); });
@@ -491,7 +496,7 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
   const load = loads.begin();
   picker.show(entry, entry.features);
   picker.setStatus('busy', `Loading ${entry.title}…`);
-  picker.setProgress(0, entry.bytes);
+  picker.setProgress(0, entry.bytes ?? 0);
   try {
     const loaded = await loadSampleBytes(entry, { bundledUrl: sampleGltf, signal: load.signal,
       onProgress: (done, total) => { if (load.isCurrent()) picker.setProgress(done, total); } });
@@ -499,6 +504,7 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
     picker.setStatus('busy', 'Building the scene…');
     if (await loadCharacterBytes(loaded.bytes, entry.file, loaded.verification.sha256 ?? null, load.isCurrent) === 'stale') return;
     credits.setFile(entry);
+    if (entry.features == null && currentSummary != null) picker.show(entry, sampleFeatures(currentSummary));
     const where = loaded.origin === 'remote' ? 'pinned testbed URL' : loaded.origin === 'bundled' ? 'bundled' : 'served locally';
     picker.setStatus('ok', `Ready · ${loaded.verification.detail} · ${where}`, entry.id);
     setSampleParam(entry.id);
@@ -510,9 +516,9 @@ async function loadSampleEntry(entry: SampleEntry): Promise<void> {
 for (const entry of listedSamples) {
   // Same-origin HEAD probes only; nothing large is fetched until someone picks it or names it in ?sample=.
   if (entry.availability === 'local-only') {
-    void isSamplePresent(entry.url!, entry.bytes, fetch).then((present) => { if (!present) picker.markMissing(entry.id); });
+    void isSamplePresent(entry.url!, entry.bytes!, fetch).then((present) => { if (!present) picker.markMissing(entry.id); });
   } else if (entry.availability === 'fetched') {
-    void isSamplePresent(entry.url!, entry.bytes, fetch).then((present) => { if (!present) picker.markRemote(entry.id); });
+    void isSamplePresent(entry.url!, entry.bytes!, fetch).then((present) => { if (!present) picker.markRemote(entry.id); });
   }
 }
 
