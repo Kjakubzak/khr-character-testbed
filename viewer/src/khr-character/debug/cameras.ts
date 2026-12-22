@@ -76,18 +76,6 @@ export function frustumOutline(camera: Record<string, any> | null, depth: number
   return out;
 }
 
-/** In place: for `count` projected points (x, y pairs; NaN for hidden), how many earlier visible points lie within `tolerance`. */
-export function labelStackInto(xy: Float32Array, count: number, tolerance: number, out: number[]): number[] {
-  out.length = count;
-  for (let i = 0; i < count; i++) {
-    let row = 0;
-    const x = xy[2 * i], y = xy[2 * i + 1];
-    if (!Number.isNaN(x)) for (let j = 0; j < i; j++) if (Math.hypot(xy[2 * j] - x, xy[2 * j + 1] - y) <= tolerance) row++;
-    out[i] = row;
-  }
-  return out;
-}
-
 /** For labels anchored at points: how many earlier labels sit at the same point (within `tolerance`), so each gets its own row. */
 export function labelStack(points: ReadonlyArray<readonly number[] | null>, tolerance = 1e-3): number[] {
   return points.map((p, i) => p == null ? 0

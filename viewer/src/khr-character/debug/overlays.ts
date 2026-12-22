@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { getInitialCameraFrame, type KHRNodeCameraHint } from '../camera-hint/KHRNodeCameraHint.ts';
-import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline, labelStackInto } from './cameras.ts';
+import { FRUSTUM_DEPTH, SUBJECT_DASHES, dashedSegments, frustumOutline } from './cameras.ts';
+import { MAX_LABELS, placeLabels, type LabelRect } from './labelLayout.ts';
 import { nearestMappedAncestors, retargetChain, unmappedSkinJoints, type RetargetActivity } from './skeleton.ts';
 import { fileLabelTargets } from './labels.ts';
 import { classifyBindingTarget } from './expressions.ts';
@@ -12,12 +13,9 @@ import type { DebugContext } from './panels/context.ts';
 const FILE_COLOUR = DEBUG_TOKENS.classes.file.text;
 const ABSENT_COLOUR = DEBUG_TOKENS.classes.absent.fill;
 const ORDER = 10000;
-/** Normalized-device distance under which two labels are treated as overlapping (about 2% of the viewport). */
-const LABEL_OVERLAP = 0.04;
 const lineMaterial = (color: string, opacity = 1) => new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity });
 
 const LABEL_CENTER_Y = 1.2;
-const LABEL_ROW = 1.3;
 
 function label(text: string, cls = ''): THREE.Object3D {
   if (text === '') return new THREE.Object3D();
@@ -29,26 +27,56 @@ function label(text: string, cls = ''): THREE.Object3D {
   return object;
 }
 
-/** Labels from every overlay that land on one screen spot get their own row; call after the overlays update. */
-export function createLabelStacker(): (groups: Iterable<THREE.Object3D>, camera: THREE.Camera) => void {
+/** A label's rendered size in pixels, measured once (its text never changes). */
+function labelSize(object: CSS2DObject): { width: number; height: number } {
+  if (object.userData.khrdbgSize != null) return object.userData.khrdbgSize;
+  const element = object.element;
+  // A label the renderer has not drawn yet is detached or display:none, which measures 0×0.
+  const parent = element.parentNode, display = element.style.display;
+  if (parent == null) document.body.append(element);
+  element.style.display = '';
+  const size = { width: element.offsetWidth, height: element.offsetHeight };
+  element.style.display = display;
+  if (parent == null) element.remove();
+  if (size.width > 0) object.userData.khrdbgSize = size;
+  return size;
+}
+
+/**
+ * Labels from every overlay, nearest the camera first, are shown only where they overlap no label already shown
+ * (placeLabels), up to MAX_LABELS; the others are hidden while their markers stay. Call after the overlays update.
+ * Without a viewport, the size of the element the labels are drawn into is used, else the window's.
+ */
+export function createLabelPlacer(): (groups: Iterable<THREE.Object3D>, camera: THREE.Camera, viewport?: HTMLElement | null) => void {
   const labels: CSS2DObject[] = [];
-  const rows: number[] = [];
-  const v = new THREE.Vector3();
-  let xy = new Float32Array(64);
-  const collect = (o: THREE.Object3D) => { if (o instanceof CSS2DObject) labels.push(o); };
-  return (groups, camera) => {
-    labels.length = 0;
-    for (const group of groups) { group.updateMatrixWorld(true); group.traverseVisible(collect); }
-    if (xy.length < labels.length * 2) xy = new Float32Array(labels.length * 4);
+  const candidates: Array<{ object: CSS2DObject; distance: number; rect: LabelRect }> = [];
+  const v = new THREE.Vector3(), eye = new THREE.Vector3();
+  // Labels are hidden through `visible`, so they are collected whatever their own flag says.
+  const collect = (o: THREE.Object3D) => {
+    if (o instanceof CSS2DObject) labels.push(o);
+    else if (o.visible) o.children.forEach(collect);
+  };
+  return (groups, camera, viewport) => {
+    labels.length = candidates.length = 0;
+    for (const group of groups) { group.updateMatrixWorld(true); collect(group); }
+    const layer = viewport ?? labels.find((o) => o.element.parentElement != null)?.element.parentElement;
+    const width = layer?.clientWidth || window.innerWidth, height = layer?.clientHeight || window.innerHeight;
     camera.updateMatrixWorld();
-    labels.forEach((o, i) => {
-      o.getWorldPosition(v).project(camera);
-      const visible = v.z >= -1 && v.z <= 1;
-      xy[2 * i] = visible ? v.x : NaN;
-      xy[2 * i + 1] = visible ? v.y : NaN;
-    });
-    labelStackInto(xy, labels.length, LABEL_OVERLAP, rows);
-    labels.forEach((o, i) => { o.center.y = LABEL_CENTER_Y + rows[i] * LABEL_ROW; });
+    camera.getWorldPosition(eye);
+    for (const object of labels) {
+      object.visible = false;
+      object.getWorldPosition(v);
+      const distance = v.distanceToSquared(eye);
+      v.project(camera);
+      if (v.z < -1 || v.z > 1) continue;
+      const size = labelSize(object);
+      candidates.push({ object, distance, rect: {
+        x: (v.x * 0.5 + 0.5) * width - object.center.x * size.width,
+        y: (-v.y * 0.5 + 0.5) * height - object.center.y * size.height,
+        width: size.width, height: size.height } });
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    placeLabels(candidates.map((c) => c.rect), MAX_LABELS, { width, height }).forEach((placed, i) => { candidates[i].object.visible = placed; });
   };
 }
 

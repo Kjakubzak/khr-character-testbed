@@ -1,8 +1,8 @@
-// Pure parts of the remaining debug overlays: file labels, expression bindings, retarget chain, plugin sources.
+// Pure parts of the remaining debug overlays: label placement, file labels, expression bindings, retarget chain, plugin sources.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { classifyBindingTarget, fileLabelTargets } from '../src/khr-character/debug/index.ts';
+import { LABEL_GAP, MAX_LABELS, classifyBindingTarget, fileLabelTargets, placeLabels } from '../src/khr-character/debug/index.ts';
 
 const readJson = (relative: string) => JSON.parse(fs.readFileSync(new URL(relative, import.meta.url), 'utf8'));
 
@@ -27,4 +27,37 @@ test('expression binding targets: morph weights, joint TRS, texture-transform sl
   assert.deepEqual(classifyBindingTarget('/materials/1/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset'),
     { kind: 'texture', material: 1, slot: 'pbrMetallicRoughness/baseColorTexture', property: 'offset' });
   assert.equal(classifyBindingTarget('/meshes/0/weights'), null);
+});
+
+const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+
+test('label placement: overlapping labels after the first are skipped', () => {
+  assert.deepEqual(placeLabels([rect(0, 0, 100, 14), rect(10, 5, 100, 14), rect(0, 20, 100, 14)], 24), [true, false, true]);
+});
+
+test('label placement: a finger cluster keeps one label, the nearest (first) one', () => {
+  const placed = placeLabels(Array.from({ length: 15 }, (_, i) => rect(300 + i, 300 + i, 120, 14)), 24);
+  assert.equal(placed.filter(Boolean).length, 1);
+  assert.equal(placed[0], true);
+});
+
+test('label placement: touching edges need a gap of LABEL_GAP pixels', () => {
+  assert.equal(LABEL_GAP, 2);
+  assert.deepEqual(placeLabels([rect(0, 0, 50, 14), rect(0, 14.5, 50, 14)], 24), [true, false]);
+  assert.deepEqual(placeLabels([rect(0, 0, 50, 14), rect(0, 16, 50, 14)], 24), [true, true]);
+});
+
+test('label placement: the cap counts only placed labels and defaults to MAX_LABELS', () => {
+  const rects = [...Array.from({ length: 10 }, () => rect(0, 0, 10, 10)), ...Array.from({ length: 5 }, (_, i) => rect(100 + i * 40, 0, 10, 10))];
+  const placed = placeLabels(rects, 3);
+  assert.equal(placed.filter(Boolean).length, 3);
+  assert.ok(placed[0] && placed[10] && placed[11]);
+  assert.equal(MAX_LABELS, 24);
+  assert.equal(placeLabels(Array.from({ length: 40 }, (_, i) => rect(0, i * 20, 10, 10))).filter(Boolean).length, MAX_LABELS);
+});
+
+test('label placement: a label wholly outside the viewport is not placed and does not use up the cap', () => {
+  const placed = placeLabels([rect(-200, 0, 100, 14), rect(0, 900, 100, 14), rect(10, 10, 100, 14), rect(10, 40, 100, 14)], 2, { width: 800, height: 600 });
+  assert.deepEqual(placed, [false, false, true, true]);
+  assert.deepEqual(placeLabels([rect(-50, 0, 100, 14)], 24, { width: 800, height: 600 }), [true]);
 });

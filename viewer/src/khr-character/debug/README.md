@@ -33,8 +33,9 @@ projection, the three.js binding, an audit of `camera` vs `node.camera`, the sub
 `default_view`; while the host's retarget plays a clip, each clip bone → role → node → object → track). Viewport
 overlays draw role dots with segments to the nearest mapped ancestor; each hint's file projection at its initial frame
 with its subject point; a FILE label on every node that carries KHR data; the meshes, joints and texture slots the
-selected expression drives; and rings on the roles the retarget drives (grey dashed on roles it skips). Click a legend
-chip to dim every other class.
+selected expression drives; and rings on the roles the retarget drives (grey dashed on roles it skips). Labels nearest
+the camera win: a label that would overlap one already shown is left out (its dot stays), and at most 24 show at once.
+Click a legend chip to dim every other class.
 
 `summarizeFile(json)` builds the FILE and SPEC-CALC sections of the shared `khr-character-semantics/1` snapshot
 (`khr-character-semantics-1.schema.json`); its output equals the reference goldens in `tests/fixtures/semantics/`.
@@ -60,7 +61,7 @@ Create it only when the user asks for it; until then nothing is built.
 ## API
 
 `createKHRCharacterDebug(options)` returns `{ element, legendElement, enabled, update(dt), setEnabled(on),
-setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setRetargetActivity(activity | null), setCamera(camera), setSource(source), notifyOrbit(), dispose() }`. Pass the camera you render with to `setCamera` when it changes (rings face it and labels are stacked as seen through it). Call `notifyOrbit()` whenever the host returns to its own camera, so a Cam-tab look-through banner clears.
+setHidden(hidden), setLayers(cls | null), showTab(id), setOverlay(name, on), setRetargetActivity(activity | null), setCamera(camera), setSource(source), notifyOrbit(), dispose() }`. Pass the camera you render with to `setCamera` when it changes (rings face it and labels are placed as seen through it). Call `notifyOrbit()` whenever the host returns to its own camera, so a Cam-tab look-through banner clears.
 
 | Option | Purpose |
 |---|---|
@@ -89,5 +90,5 @@ Pure exports: `summarizeFile`, `animationPartition`, `fileChecks`, `classifyLoad
 `primitiveHintDisplayName`, `suppressionTerms`, `suppressionGraph`, `mappingFanOut`, `compositionClass`,
 `movedComponents`, `cameraHintAudit`, `recommendedDefaultView`, `describeProjection`, `frustumOutline`,
 `isStandardCameraRole`, `nearestMappedAncestors`, `unmappedSkinJoints`, `retargetRows`, `retargetChain`,
-`fileLabelTargets`, `classifyBindingTarget`, `legendItems`, `badgeText`,
+`fileLabelTargets`, `placeLabels`, `classifyBindingTarget`, `legendItems`, `badgeText`,
 `DEBUG_TOKENS`.

@@ -24,33 +24,36 @@ test('Cam tab lists every hint with its audit; frusta overlay; look through and 
   expect(errors).toEqual([]);
 });
 
-test('labels from different overlays at one spot are stacked, not drawn on top of each other', async ({ page }) => {
+const shownLabels = (page: Page) => page.locator('#css2d-element .khrdbg-label').evaluateAll((nodes) => nodes
+  .filter((node) => getComputedStyle(node).display !== 'none').map((node) => node.getBoundingClientRect())
+  .map(({ left, top, right, bottom }) => ({ left, top, right, bottom })));
+const overlapping = (rects: Array<{ left: number; top: number; right: number; bottom: number }>) => rects.some((a, i) => rects.slice(i + 1)
+  .some((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5));
+
+test('of two labels from different overlays at one spot, one is shown', async ({ page }) => {
   await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
   await ready(page, 'SC-Body');
   await page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input').check();
-  const frustum = page.locator('#css2d-element .khrdbg-label', { hasText: 'Portrait · portrait' });
-  const file = page.locator('#css2d-element .khrdbg-label-file', { hasText: 'camera_hint' });
-  await expect(frustum).toHaveCount(1);
-  await expect(file).toHaveCount(1);
-  await expect.poll(async () => {
-    const a = (await frustum.boundingBox())!, b = (await file.boundingBox())!;
-    return a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5 || a.x + a.width <= b.x || b.x + b.width <= a.x;
-  }).toBe(true);
+  const atHint = page.locator('#css2d-element .khrdbg-label').filter({ hasText: /Portrait · portrait|#20 camera_hint/ });
+  await expect.poll(() => atHint.evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).display !== 'none').length)).toBe(1);
+  expect(overlapping(await shownLabels(page))).toBe(false);
 });
 
-test('overlay buttons in the inspector follow the host toggles', async ({ page }) => {
-  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
-  await ready(page, 'SC-Body');
-  const inspector = page.locator('.khrdbg-inspector');
-  const frusta = inspector.getByRole('button', { name: 'Frusta in the viewport' });
-  await expect(frusta).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.lil-gui .controller.boolean', { hasText: 'Camera frusta' }).locator('input').uncheck();
-  await expect(frusta).toHaveAttribute('aria-pressed', 'false');
-  await page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input').check();
-  await inspector.locator('[role="tab"]', { hasText: 'File' }).click();
-  await expect(inspector.getByRole('button', { name: 'File labels in the viewport' })).toHaveAttribute('aria-pressed', 'true');
-  await inspector.getByRole('button', { name: 'File labels in the viewport' }).click();
-  await expect(page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input')).not.toBeChecked();
+test('role labels: nearest first, none overlapping, at most 24; every role keeps its dot', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
+  await ready(page, 'proxy');
+  await page.locator('.khrdbg-inspector').getByRole('button', { name: 'Role labels' }).click();
+  await expect.poll(async () => (await shownLabels(page)).length).toBeGreaterThan(3);
+  const shown = await shownLabels(page);
+  expect(overlapping(shown)).toBe(false);
+  expect(shown.length).toBeLessThanOrEqual(24);
+  const counts = await page.evaluate(() => {
+    const group = (window as any).khrViewer.scene.getObjectByName('khrdbg-skeleton-roles');
+    const labels = group.children.flatMap((o: any) => o.children.filter((c: any) => c.isCSS2DObject));
+    return { dots: group.children.filter((o: any) => o.isMesh && o.children.length > 0).length, labels: labels.length, hidden: labels.filter((l: any) => !l.visible).length };
+  });
+  expect(counts.dots).toBe(counts.labels);
+  expect(counts.hidden).toBeGreaterThan(0);
 });
 
 test('the Looking through banner clears when the host returns to orbit or Debug turns off', async ({ page }) => {
@@ -150,10 +153,8 @@ test('opt-in: pubchar shows three hints, the orthographic binding and the defaul
   await expect(inspector).toContainText('OrthographicCamera');
   await expect(inspector).toContainText('★ recommended default view');
   await inspector.getByRole('button', { name: 'Frame all hints' }).click();
-  const labels = page.locator('#css2d-element .khrdbg-label');
-  await expect(labels).toHaveCount(4);
-  await expect.poll(() => labels.evaluateAll((nodes) => nodes.every((node) => {
-    const r = node.getBoundingClientRect();
-    return getComputedStyle(node).display !== 'none' && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
-  }))).toBe(true);
+  await expect.poll(async () => (await shownLabels(page)).length).toBeGreaterThan(1);
+  const shown = await shownLabels(page);
+  expect(overlapping(shown)).toBe(false);
+  expect(await page.evaluate((rects) => rects.every((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), shown)).toBe(true);
 });

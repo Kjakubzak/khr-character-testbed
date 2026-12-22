@@ -16,7 +16,7 @@ import { diagnosticsPanel } from './panels/diagnosticsPanel.ts';
 import { expressionsPanel } from './panels/expressionsPanel.ts';
 import { camerasPanel } from './panels/camerasPanel.ts';
 import { skeletonPanel } from './panels/skeletonPanel.ts';
-import { bindingsOverlay, cameraFrustaOverlay, createLabelStacker, fileLabelsOverlay, retargetRingsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
+import { bindingsOverlay, cameraFrustaOverlay, createLabelPlacer, fileLabelsOverlay, retargetRingsOverlay, skeletonRolesOverlay, type Overlay } from './overlays.ts';
 import type { RetargetActivity, RetargetPolicy } from './skeleton.ts';
 
 export interface KHRCharacterDebugSource {
@@ -112,7 +112,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
   };
   let retargetActivity = options.retargetActivity ?? null;
   let camera = options.camera ?? null;
-  const stackLabels = createLabelStacker();
+  const placeOverlayLabels = createLabelPlacer();
   const overlayGroups: THREE.Object3D[] = [];
   let labelRenderer: CSS2DRenderer | null = null;
   if (options.labelLayer != null) {
@@ -238,7 +238,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
       if (!enabled || hidden) return;
       overlayGroups.length = 0;
       for (const overlay of Object.values(overlayObjects)) if (overlay != null) { overlay.update(); overlayGroups.push(overlay.group); }
-      if (camera != null && overlayGroups.length > 0) stackLabels(overlayGroups, camera);
+      if (camera != null && overlayGroups.length > 0) placeOverlayLabels(overlayGroups, camera, options.labelLayer);
       drawLabels();
       sinceUpdate += deltaSeconds;
       if (sinceUpdate < UPDATE_INTERVAL) return;
