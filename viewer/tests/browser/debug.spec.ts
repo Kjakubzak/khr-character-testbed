@@ -112,3 +112,11 @@ test('the Debug folder sits under Debug mode, above the expression sliders', asy
   await page.locator('.lil-gui .controller.boolean', { hasText: 'Debug mode' }).locator('input').uncheck();
   await expect(page.locator('.lil-gui.root > .children > .lil-gui', { hasText: 'Camera frusta' })).toBeHidden();
 });
+
+test('a file with no animations says so instead of drawing an empty partition bar', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=VH-Node&debug=file`);
+  await ready(page, 'VH-Node');
+  const inspector = page.locator('.khrdbg-inspector');
+  await expect(inspector.locator('.khrdbg-section', { hasText: 'Animations' })).toContainText('No animations');
+  await expect(inspector.locator('.khrdbg-partition')).toHaveCount(0);
+});

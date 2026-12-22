@@ -26,7 +26,7 @@ export const filePanel = (): DebugPanel => ({
       badge('violation', t, `${check.code} (${check.specRef})`), h('p', {}, check.message, check.consequence ? ` Consequence: ${check.consequence}.` : ''), ref(check.pointer)));
 
     const partition = animationPartition(summary);
-    const pct = (n: number) => `${partition.total ? (100 * n) / partition.total : 0}%`;
+    const pct = (n: number) => `${(100 * n) / partition.total}%`;
     const groupTable = (rows: typeof partition.other) => table(['#', 'Name', ''], rows.map((r) => [mono(r.index), r.name ?? muted('(unnamed)'), muted(r.detail ?? '')]), { compact: true });
 
     const nodes: any[] = Array.isArray(json.nodes) ? json.nodes : [];
@@ -42,11 +42,10 @@ export const filePanel = (): DebugPanel => ({
         h('div', { class: 'khrdbg-chips', 'data-khrdbg-class': 'file' }, ...summary.extensions.used.map((e) => mono(e))),
         summary.extensions.required.length ? h('div', { class: 'khrdbg-row', 'data-khrdbg-class': 'file' }, muted('required:'), ...summary.extensions.required.map((e) => mono(e))) : null),
       section('Animations', 'The file\'s animations split by what references them. Referencing an animation does not play it (EX:121).',
-        h('div', { class: 'khrdbg-partition', role: 'img', 'aria-label': 'animation partition' },
-          h('span', { class: 'khrdbg-seg-expression', style: `width:${pct(partition.expression.length)}` }),
-          h('span', { class: 'khrdbg-seg-pose', style: `width:${pct(partition.referencePose.length)}` }),
-          h('span', { class: 'khrdbg-seg-other', style: `width:${pct(partition.other.length)}` })),
-        h('div', { class: 'khrdbg-legend-inline', 'data-khrdbg-class': 'file' },
+        partition.total === 0 ? h('p', { class: 'khrdbg-muted', 'data-khrdbg-class': 'file' }, 'No animations') : h('div', { class: 'khrdbg-partition', role: 'img', 'aria-label': 'animation partition' },
+          ...([['expression', partition.expression], ['pose', partition.referencePose], ['other', partition.other]] as const)
+            .filter(([, rows]) => rows.length > 0).map(([seg, rows]) => h('span', { class: `khrdbg-seg-${seg}`, style: `width:${pct(rows.length)}` }))),
+        partition.total === 0 ? null : h('div', { class: 'khrdbg-legend-inline', 'data-khrdbg-class': 'file' },
           `${partition.expression.length} expression · ${partition.referencePose.length} reference pose · ${partition.other.length} other`, muted(`of ${partition.total}`)),
         partition.expression.length ? h('details', { class: 'khrdbg-details' }, h('summary', {}, `Expression animations (${partition.expression.length})`), groupTable(partition.expression)) : null,
         partition.referencePose.length ? h('details', { class: 'khrdbg-details' }, h('summary', {}, `Reference poses (${partition.referencePose.length})`), groupTable(partition.referencePose)) : null,
