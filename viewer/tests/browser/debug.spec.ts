@@ -100,3 +100,15 @@ test('turning Debug on closes About so the whole sample card shows above the ins
   expect(await page.locator('#info').evaluate((info) => info.scrollHeight <= info.clientHeight + 1)).toBe(true);
   expect(await page.locator('#info').evaluate((info) => getComputedStyle(info).maxHeight)).toBe('none');
 });
+
+test('the Debug folder sits under Debug mode, above the expression sliders', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-FacePlus`);
+  await ready(page, 'SC-FacePlus');
+  const titles = () => page.locator('.lil-gui.root > .children > .lil-gui > .title').allTextContents();
+  const before = await titles();
+  expect(before).not.toContain('Debug');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'Debug mode' }).locator('input').check();
+  await expect.poll(titles).toEqual(['Debug', ...before]);
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'Debug mode' }).locator('input').uncheck();
+  await expect(page.locator('.lil-gui.root > .children > .lil-gui', { hasText: 'Camera frusta' })).toBeHidden();
+});

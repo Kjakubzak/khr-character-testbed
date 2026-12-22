@@ -559,6 +559,7 @@ function setDebugMode(enabled: boolean): void {
       onOverlayChange: (name, on) => { paramsDebugOverlays[name] = on; for (const c of guiDebug?.controllers ?? []) c.updateDisplay(); },
     });
     guiDebug = gui.addFolder('Debug');
+    debugModeController.domElement.after(guiDebug.domElement);
     guiDebug.add(paramsDebugOverlays, 'cameras').name('Camera frusta').onChange((on: boolean) => debug?.setOverlay('cameras', on));
     guiDebug.add(paramsDebugOverlays, 'skeleton').name('Skeleton roles').onChange((on: boolean) => debug?.setOverlay('skeleton', on));
     guiDebug.add(paramsDebugOverlays, 'fileLabels').name('File labels').onChange((on: boolean) => debug?.setOverlay('fileLabels', on));
