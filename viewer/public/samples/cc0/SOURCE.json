@@ -1,0 +1,80 @@
+{
+  "repository": "https://github.com/Kjakubzak/khr_character_testbed",
+  "commit": "e6686fc16ad47e9c40848c9af91e52147904ee47",
+  "note": "Copied unchanged from the testbed. Licences are per file; the record is Assets/SampleAssets/ATTRIBUTION.md at the same commit.",
+  "files": {
+    "proxy.glb": {
+      "path": "Assets/SampleAssets/Characters/proxy/proxy.glb",
+      "sha256": "927033f607c08ebb14e1f80db2ec8eb56c9d7cf0f8e2c6b8aeab97fb425acb6c",
+      "bytes": 223160,
+      "license": "CC0-1.0 AND CC-BY-4.0",
+      "licenseNote": "Mesh and rig CC0-1.0; animation 1 \"Neutral_ID\" is from the 100STYLE dataset (Ian Mason), CC BY 4.0, trimmed, resampled and retargeted."
+    },
+    "SC-FacePlus.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-FacePlus.glb",
+      "sha256": "77e6368d1809332af934b7fc8463b904ce9eeb1c3eabe7ea53e1db6fa3ca12e9",
+      "bytes": 41312,
+      "license": "CC0-1.0"
+    },
+    "SC-Face.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-Face.glb",
+      "sha256": "3ec4c4a15aa30e1a01a18be843e466a0c21744b52406e597b293c97dc2e0799d",
+      "bytes": 39044,
+      "license": "CC0-1.0"
+    },
+    "SC-ExprEdge.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-ExprEdge.glb",
+      "sha256": "179b5aa8773700cc03d011bb0a4e073b2dfcac1fc06832ea37257cfc880a820f",
+      "bytes": 4112,
+      "license": "CC0-1.0"
+    },
+    "SC-SharedTargets.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-SharedTargets.glb",
+      "sha256": "276136dbd4681b6b4150bb8cb3ed146eecfb331f2c632bfad076caa9b6c96989",
+      "bytes": 4548,
+      "license": "CC0-1.0"
+    },
+    "SC-Partial.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-Partial.glb",
+      "sha256": "d8b72f5b1123c9d0fdad55a4fb8c6b274903857b35103da27c2389dc514bc901",
+      "bytes": 2708,
+      "license": "CC0-1.0"
+    },
+    "SC-Body.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-Body.glb",
+      "sha256": "be57e740058d30ba5497169472b15f86f4339bf48e8a63143c44afafdca0791e",
+      "bytes": 26668,
+      "license": "CC0-1.0"
+    },
+    "SC-LookAt.glb": {
+      "path": "Assets/SampleAssets/Synthetic/SC-LookAt.glb",
+      "sha256": "beb37d5e0f9db06fcacdf5ab8712aa8b5ab56cb44e6d010d87d00c0448577763",
+      "bytes": 492,
+      "license": "CC0-1.0"
+    },
+    "VH-Node.glb": {
+      "path": "Assets/SampleAssets/Synthetic/VH-Node.glb",
+      "sha256": "fc7f270da4331ef1da683dd4f4896bb305ed758ef931f4fc0e40a012bacbc97a",
+      "bytes": 1208,
+      "license": "CC0-1.0"
+    },
+    "VH-Primitive.glb": {
+      "path": "Assets/SampleAssets/Synthetic/VH-Primitive.glb",
+      "sha256": "0f8c8497fc6f7ef4436d0f62df93ebec301ae1cba69d36a4bd11c622798d5a5f",
+      "bytes": 1636,
+      "license": "CC0-1.0"
+    },
+    "VH-ViewContext.glb": {
+      "path": "Assets/SampleAssets/Synthetic/VH-ViewContext.glb",
+      "sha256": "cbb50e8124e4b0ca9b904186e424fb873dce82d2df6343bd6a9c75fabb6dd9e7",
+      "bytes": 2572,
+      "license": "CC0-1.0"
+    },
+    "VH-Ancestors.glb": {
+      "path": "Assets/SampleAssets/Synthetic/VH-Ancestors.glb",
+      "sha256": "cdaee3066a4125dbe4be97a5023343b72d5250474e24009b532c41af070374dd",
+      "bytes": 3924,
+      "license": "CC0-1.0"
+    }
+  }
+}

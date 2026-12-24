@@ -26,3 +26,9 @@ test-results
 *.njsproj
 *.sln
 *.sw?
+
+# Large samples filled by npm run fetch-samples (CC BY-SA 4.0, never committed)
+public/samples/large/
+
+# Local-only samples (the goblin); served by the dev server only, never built
+samples-local/
