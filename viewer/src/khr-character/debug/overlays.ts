@@ -27,24 +27,30 @@ function label(text: string, cls = ''): THREE.Object3D {
   return object;
 }
 
-/** A label's rendered size in pixels, measured once (its text never changes). */
-function labelSize(object: CSS2DObject): { width: number; height: number } {
-  if (object.userData.khrdbgSize != null) return object.userData.khrdbgSize;
-  const element = object.element;
+type Size = { width: number; height: number };
+
+/** Measures, in one layout pass, every label not measured yet; sizes are kept on the label (its text never changes). */
+function measureLabels(objects: readonly CSS2DObject[]): void {
+  const pending = objects.filter((o) => o.userData.khrdbgSize == null);
+  if (pending.length === 0) return;
   // A label the renderer has not drawn yet is detached or display:none, which measures 0×0.
-  const parent = element.parentNode, display = element.style.display;
-  if (parent == null) document.body.append(element);
-  element.style.display = '';
-  const size = { width: element.offsetWidth, height: element.offsetHeight };
-  element.style.display = display;
-  if (parent == null) element.remove();
-  if (size.width > 0) object.userData.khrdbgSize = size;
-  return size;
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+  const detached = pending.filter((o) => o.element.parentNode == null).map((o) => o.element);
+  const displays = pending.map((o) => o.element.style.display);
+  box.append(...detached);
+  document.body.append(box);
+  for (const o of pending) o.element.style.display = '';
+  const sizes = pending.map((o) => ({ width: o.element.offsetWidth, height: o.element.offsetHeight }));
+  pending.forEach((o, i) => { o.element.style.display = displays[i]; if (sizes[i].width > 0) o.userData.khrdbgSize = sizes[i]; });
+  for (const element of detached) element.remove();
+  box.remove();
 }
 
 /**
  * Labels from every overlay, nearest the camera first, are shown only where they overlap no label already shown
- * (placeLabels), up to MAX_LABELS; the others are hidden while their markers stay. Call after the overlays update.
+ * (placeLabels), up to MAX_LABELS; the others are hidden while their markers stay. Call after the overlays update,
+ * passing their groups in a fixed order: labels at the same distance keep that order.
  * Without a viewport, the size of the element the labels are drawn into is used, else the window's.
  */
 export function createLabelPlacer(): (groups: Iterable<THREE.Object3D>, camera: THREE.Camera, viewport?: HTMLElement | null) => void {
@@ -57,19 +63,20 @@ export function createLabelPlacer(): (groups: Iterable<THREE.Object3D>, camera: 
     else if (o.visible) o.children.forEach(collect);
   };
   return (groups, camera, viewport) => {
-    labels.length = candidates.length = 0;
     for (const group of groups) { group.updateMatrixWorld(true); collect(group); }
     const layer = viewport ?? labels.find((o) => o.element.parentElement != null)?.element.parentElement;
     const width = layer?.clientWidth || window.innerWidth, height = layer?.clientHeight || window.innerHeight;
     camera.updateMatrixWorld();
     camera.getWorldPosition(eye);
+    measureLabels(labels);
     for (const object of labels) {
       object.visible = false;
+      if (!object.layers.test(camera.layers)) continue;
       object.getWorldPosition(v);
       const distance = v.distanceToSquared(eye);
       v.project(camera);
-      if (v.z < -1 || v.z > 1) continue;
-      const size = labelSize(object);
+      if (!(v.z >= -1 && v.z <= 1)) continue;
+      const size: Size = object.userData.khrdbgSize ?? { width: 0, height: 0 };
       candidates.push({ object, distance, rect: {
         x: (v.x * 0.5 + 0.5) * width - object.center.x * size.width,
         y: (-v.y * 0.5 + 0.5) * height - object.center.y * size.height,
@@ -77,6 +84,7 @@ export function createLabelPlacer(): (groups: Iterable<THREE.Object3D>, camera: 
     }
     candidates.sort((a, b) => a.distance - b.distance);
     placeLabels(candidates.map((c) => c.rect), MAX_LABELS, { width, height }).forEach((placed, i) => { candidates[i].object.visible = placed; });
+    labels.length = candidates.length = 0;
   };
 }
 

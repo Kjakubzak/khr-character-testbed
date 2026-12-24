@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import {
   cameraHintAudit, describeProjection, frustumOutline, isStandardCameraRole, nearestMappedAncestors, recommendedDefaultView,
-  labelStack, retargetChain, retargetRows, summarizeFile, unmappedSkinJoints,
+  retargetChain, retargetRows, summarizeFile, unmappedSkinJoints,
 } from '../src/khr-character/debug/index.ts';
 import { viewerRetarget } from '../src/viewerDebug.ts';
 
@@ -81,8 +81,4 @@ test('retarget chain: VRMA bone → KHR role → node → track, with skipped an
   ]);
   assert.deepEqual(chain.rings, [{ node: 0, role: 'hips', kind: 'driven' }, { node: 1, role: 'spine', kind: 'driven' }, { node: 5, role: 'leftEye', kind: 'skipped' }, { node: 6, role: 'jaw', kind: 'skipped' }]);
   assert.deepEqual(retargetChain('unity_humanoid_v1', roles, activity, viewerRetarget), { rows: [], rings: [] });
-});
-
-test('labelStack gives labels that share a point their own row, in order', () => {
-  assert.deepEqual(labelStack([[0, 1, 2], [5, 5, 5], [0, 1, 2.0001], [0, 1, 2], null]), [0, 0, 1, 2, 0]);
 });

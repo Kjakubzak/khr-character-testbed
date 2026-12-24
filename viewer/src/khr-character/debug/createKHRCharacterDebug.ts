@@ -96,6 +96,7 @@ export interface KHRCharacterDebug {
 }
 
 const UPDATE_INTERVAL = 0.1;
+const OVERLAY_ORDER: readonly OverlayName[] = ['cameras', 'skeleton', 'fileLabels', 'bindings', 'retarget'];
 let instances = 0;
 
 export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRCharacterDebug {
@@ -237,7 +238,7 @@ export function createKHRCharacterDebug(options: KHRCharacterDebugOptions): KHRC
     update(deltaSeconds = UPDATE_INTERVAL) {
       if (!enabled || hidden) return;
       overlayGroups.length = 0;
-      for (const overlay of Object.values(overlayObjects)) if (overlay != null) { overlay.update(); overlayGroups.push(overlay.group); }
+      for (const name of OVERLAY_ORDER) { const overlay = overlayObjects[name]; if (overlay != null) { overlay.update(); overlayGroups.push(overlay.group); } }
       if (camera != null && overlayGroups.length > 0) placeOverlayLabels(overlayGroups, camera, options.labelLayer);
       drawLabels();
       sinceUpdate += deltaSeconds;

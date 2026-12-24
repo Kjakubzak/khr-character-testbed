@@ -39,7 +39,34 @@ test('of two labels from different overlays at one spot, one is shown', async ({
   expect(overlapping(await shownLabels(page))).toBe(false);
 });
 
-test('role labels: nearest first, none overlapping, at most 24; every role keeps its dot', async ({ page }) => {
+test('overlay buttons in the inspector follow the host toggles', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=SC-Body&debug=cameras`);
+  await ready(page, 'SC-Body');
+  const inspector = page.locator('.khrdbg-inspector');
+  const frusta = inspector.getByRole('button', { name: 'Frusta in the viewport' });
+  await expect(frusta).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'Camera frusta' }).locator('input').uncheck();
+  await expect(frusta).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input').check();
+  await inspector.locator('[role="tab"]', { hasText: 'File' }).click();
+  await expect(inspector.getByRole('button', { name: 'File labels in the viewport' })).toHaveAttribute('aria-pressed', 'true');
+  await inspector.getByRole('button', { name: 'File labels in the viewport' }).click();
+  await expect(page.locator('.lil-gui .controller.boolean', { hasText: 'File labels' }).locator('input')).not.toBeChecked();
+});
+
+const roleLabels = (page: Page) => page.evaluate(() => {
+  const { scene, camera, THREE } = (window as any).khrViewer;
+  const eye = camera.getWorldPosition(new THREE.Vector3());
+  return scene.getObjectByName('khrdbg-skeleton-roles').children.filter((o: any) => o.isMesh && o.children.some((c: any) => c.isCSS2DObject)).map((dot: any) => {
+    const label = dot.children.find((c: any) => c.isCSS2DObject);
+    const p = dot.getWorldPosition(new THREE.Vector3());
+    const ndc = p.clone().project(camera);
+    return { role: label.element.textContent.split(' ')[0], dot: dot.visible, shown: label.visible, distance: p.distanceTo(eye),
+      inView: Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1 && ndc.z >= -1 && ndc.z <= 1 };
+  });
+});
+
+test('role labels: none overlapping, at most 24 of more than 24 roles; every role keeps its dot', async ({ page }) => {
   await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
   await ready(page, 'proxy');
   await page.locator('.khrdbg-inspector').getByRole('button', { name: 'Role labels' }).click();
@@ -47,13 +74,33 @@ test('role labels: nearest first, none overlapping, at most 24; every role keeps
   const shown = await shownLabels(page);
   expect(overlapping(shown)).toBe(false);
   expect(shown.length).toBeLessThanOrEqual(24);
-  const counts = await page.evaluate(() => {
-    const group = (window as any).khrViewer.scene.getObjectByName('khrdbg-skeleton-roles');
-    const labels = group.children.flatMap((o: any) => o.children.filter((c: any) => c.isCSS2DObject));
-    return { dots: group.children.filter((o: any) => o.isMesh && o.children.length > 0).length, labels: labels.length, hidden: labels.filter((l: any) => !l.visible).length };
+  const roles = await roleLabels(page);
+  expect(roles.length).toBeGreaterThan(24);
+  expect(roles.every((r) => r.dot)).toBe(true);
+  expect(roles.filter((r) => r.shown).length).toBe(shown.length);
+});
+
+test('role labels: dollying onto a hand shows its finger label, nearest first', async ({ page }) => {
+  await page.goto(`${viewer}/?sample=proxy&debug=skeleton`);
+  await ready(page, 'proxy');
+  await page.locator('.khrdbg-inspector').getByRole('button', { name: 'Role labels' }).click();
+  await expect.poll(async () => (await roleLabels(page)).find((r) => r.role === 'leftMiddleDistal')?.shown).toBe(false);
+  // On the line from the chest through the fingertip, the two (and the finger joints between) share one screen spot.
+  await page.evaluate(() => {
+    const { scene, camera, controls, THREE } = (window as any).khrViewer;
+    const at = (role: string) => scene.getObjectByName('khrdbg-skeleton-roles').children
+      .find((o: any) => o.children.some((c: any) => c.isCSS2DObject && c.element.textContent.startsWith(`${role} `))).getWorldPosition(new THREE.Vector3());
+    const tip = at('leftMiddleDistal'), chest = at('chest');
+    controls.target.copy(chest);
+    camera.position.copy(tip).addScaledVector(tip.clone().sub(chest).normalize(), 0.3);
+    controls.update();
   });
-  expect(counts.dots).toBe(counts.labels);
-  expect(counts.hidden).toBeGreaterThan(0);
+  await expect.poll(async () => (await roleLabels(page)).find((r) => r.role === 'leftMiddleDistal')?.shown).toBe(true);
+  const roles = await roleLabels(page);
+  const nearest = roles.filter((r) => r.inView).sort((a, b) => a.distance - b.distance)[0];
+  expect(nearest.role).toBe('leftMiddleDistal');
+  expect(roles.find((r) => r.role === 'chest')?.shown).toBe(false);
+  expect(overlapping(await shownLabels(page))).toBe(false);
 });
 
 test('the Looking through banner clears when the host returns to orbit or Debug turns off', async ({ page }) => {
@@ -157,4 +204,7 @@ test('opt-in: pubchar shows three hints, the orthographic binding and the defaul
   const shown = await shownLabels(page);
   expect(overlapping(shown)).toBe(false);
   expect(await page.evaluate((rects) => rects.every((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), shown)).toBe(true);
+  const frames = await page.evaluate(() => (window as any).khrViewer.scene.getObjectByName('khrdbg-camera-frusta').children
+    .filter((o: any) => o.isGroup).map((frame: any) => frame.visible && frame.children.some((c: any) => c.isLineSegments && c.geometry.attributes.position.count > 0)));
+  expect(frames).toEqual([true, true, true]);
 });

@@ -2,7 +2,6 @@ export interface LabelRect { x: number; y: number; width: number; height: number
 
 /** Pixels of clear space a label needs around it. */
 export const LABEL_GAP = 2;
-/** At most this many overlay labels show at once. */
 export const MAX_LABELS = 24;
 
 const overlaps = (a: LabelRect, b: LabelRect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -10,7 +9,6 @@ const overlaps = (a: LabelRect, b: LabelRect) => a.x < b.x + b.width && b.x < a.
 /**
  * Which overlay labels to show: given screen rectangles nearest the camera first, each one that does not overlap an
  * already placed label (padded by LABEL_GAP) is placed, up to `max`. A label wholly outside `bounds` is never placed.
- * A skipped label's marker is still drawn; only its text is left out.
  */
 export function placeLabels(rects: readonly LabelRect[], max = MAX_LABELS, bounds?: { width: number; height: number }): boolean[] {
   const placed = rects.map(() => false);

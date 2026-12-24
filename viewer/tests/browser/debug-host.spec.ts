@@ -119,3 +119,30 @@ test('without a host CSS2DRenderer, the module draws its labels into the labelLa
   expect(counts.drawn).toBeGreaterThan(0);
   expect(counts.after).toBe(0);
 });
+
+test('in its own labelLayer, the module shows one of two labels at the same spot', async ({ page }) => {
+  await page.goto(`${host}?sample=SC-Body`);
+  await expect(page.locator('#status')).toHaveText('Ready');
+  const result = await page.evaluate(async () => {
+    const { createKHRCharacterDebug } = await import('/src/khr-character/debug/index.ts');
+    const { gltf, scene, THREE } = (window as any).debugHost;
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50); camera.position.set(0, 1, 4); camera.lookAt(0, 1, 0);
+    const layer = Object.assign(document.createElement('div'), { id: 'labels' });
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+    document.body.append(layer);
+    const extra = document.createElement('div'); document.body.append(extra);
+    const debug = createKHRCharacterDebug({ container: extra, gltf, scene, camera, labelLayer: layer, overlays: { cameras: true, fileLabels: true } });
+    debug.update(0);
+    const atHint = /^(Portrait · portrait|#20 camera_hint)/;
+    const objects: any[] = [];
+    scene.traverse((o: any) => { if (o.isCSS2DObject && atHint.test(o.element.textContent)) objects.push(o); });
+    const world = objects.map((o) => o.getWorldPosition(new THREE.Vector3()));
+    const drawn = [...layer.querySelectorAll('.khrdbg-label')].filter((e: any) => atHint.test(e.textContent) && e.style.display !== 'none').length;
+    debug.dispose();
+    return { count: objects.length, apart: world.length === 2 ? world[0].distanceTo(world[1]) : -1, visible: objects.filter((o) => o.visible).length, drawn };
+  });
+  expect(result.count).toBe(2);
+  expect(result.apart).toBeLessThan(1e-4);
+  expect(result.visible).toBe(1);
+  expect(result.drawn).toBe(1);
+});
