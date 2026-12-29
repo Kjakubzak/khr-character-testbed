@@ -13,7 +13,7 @@ export const policyPanel = (): DebugPanel => ({
       section('Choices of this app', 'What this is: every choice this viewer and its loader made where the spec leaves the decision to the host. It is not a spec rule.',
         h('div', { class: 'khrdbg-list' }, ...rows.map((row) => item('policy', ctx.tool, h('strong', {}, row.setting), row.value,
           [row.ref.file, row.specRef ? `spec ${row.specRef}` : ''])))),
-      notes.length ? section('Left to the host by the spec', 'Reminders the spec itself gives for this file; nothing here is checked.',
+      notes.length ? section('The host decides', 'Reminders that the spec gives for this file. The viewer does not check them.',
         h('div', { class: 'khrdbg-list' }, ...notes.map((note) => item('host', ctx.tool, note.text, undefined, [note.specRef])))) : null);
   },
 });

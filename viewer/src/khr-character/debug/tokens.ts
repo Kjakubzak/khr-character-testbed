@@ -27,7 +27,7 @@ export function legendText(cls: DebugClass, tool: DebugTool = 'three.js'): strin
   if (cls === 'derived') return (tokens.toolLegends as Record<string, string>)[tool] ?? `Made by ${tool}`;
   if (cls === 'policy') return (tokens.policyLegends as Record<string, string>)[tool] ?? tokens.classes.policy.legend;
   if (cls === 'warning') return `${tool} says ...`;
-  if (cls === 'host') return tokens.classes.host.legend.replace('{ref}', 'the spec');
+  if (cls === 'host') return tokens.classes.host.legend.replace(' ({ref})', '');
   return tokens.classes[cls].legend;
 }
 
