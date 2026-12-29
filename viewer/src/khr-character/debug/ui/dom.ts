@@ -18,7 +18,7 @@ export function badge(cls: DebugClass, tool: DebugTool, detail?: string): HTMLSp
     h('span', { class: `khrdbg-shape khrdbg-shape-${DEBUG_TOKENS.classes[cls].shape}`, 'aria-hidden': 'true' }), badgeText(cls, tool, detail));
 }
 
-/** Every section opens with one plain "what this is / is not" line. */
+/** Each section starts with one plain line that says what it is and what it is not. */
 export function section(title: string, what: string, ...children: Child[]): HTMLElement {
   return h('section', { class: 'khrdbg-section' }, h('h3', { class: 'khrdbg-h3' }, title), h('p', { class: 'khrdbg-what' }, what), ...children);
 }

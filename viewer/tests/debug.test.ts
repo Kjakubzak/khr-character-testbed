@@ -28,10 +28,10 @@ test('legend: one chip per class, the class shape, three.js wording', () => {
     ['specCalc', 'SPEC-CALC', 'dashed-circle', 'Spec formula (inputs: ...)'],
     ['derived', 'THREE.JS', 'square', 'Made by three.js'],
     ['policy', 'POLICY', 'triangle', 'Chosen by this viewer'],
-    ['violation', '✖ SPEC', 'octagon', 'Breaks a spec MUST'],
+    ['violation', '✖ SPEC', 'octagon', 'Does not obey a spec MUST'],
     ['warning', '⚠ THREE.JS', 'outlined-square', 'three.js says ...'],
-    ['absent', 'n/a', 'none', 'not in file / ignored'],
-    ['host', 'HOST-DEFINED', 'none', 'Left to the host by the spec'],
+    ['absent', 'n/a', 'none', 'Not in the file, or ignored'],
+    ['host', 'HOST-DEFINED', 'none', 'The host decides'],
   ]);
   assert.equal(badgeText('violation', 'three.js', 'KHR_CHARACTER_LEGACY_OBJECT (CH:39,62)'), '✖ SPEC KHR_CHARACTER_LEGACY_OBJECT (CH:39,62)');
   assert.equal(badgeText('derived', 'unity'), 'UNITY');
